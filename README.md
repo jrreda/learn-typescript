@@ -4,11 +4,13 @@ A short, hands-on TypeScript course for a JavaScript developer working in a Reac
 
 Each lesson takes about 15 minutes. Every page is static HTML. The editors run the real TypeScript compiler (5.9, strict mode) in your browser, so you get the same errors you'd see in VS Code.
 
+**Take the course:** https://jrreda.github.io/learn-typescript/
+
 ## How to use it
 
-Open `index.html` in a browser and start with the first lesson you haven't finished. You don't need to install or build anything, but the editors do need an internet connection, because they load the compiler and React's types from jsDelivr.
+Open the [live site](https://jrreda.github.io/learn-typescript/) and start with the first lesson you haven't finished. You don't need to install or build anything, but the editors do need an internet connection, because they load the compiler and React's types from jsDelivr.
 
-If your browser blocks pages opened from `file://`, serve the folder instead:
+To run it from a clone instead, open `index.html` in a browser. If your browser blocks pages opened from `file://`, serve the folder:
 
 ```bash
 python3 -m http.server 8766
