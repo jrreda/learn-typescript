@@ -47,6 +47,4 @@ Short pages to come back to after a lesson. They're all linked from [index.html]
   - `ts-check.js`: a live editor that compiles as you type, shows a value's type when you click it, and checks that a fix doesn't cheat with `any`, `as` or `!`.
   - `type-predict.js`: you type the type you expect and it's checked against the compiler's answer.
   - `quiz.js`: multiple-choice questions with explanations.
-- `MISSION.md`: why this course exists and what success looks like.
 - `RESOURCES.md`: the sources the lessons cite, mainly the TypeScript Handbook, react.dev and the React TypeScript Cheatsheet.
-- `NOTES.md` and `learning-records/`: notes on progress so far, used to plan the next lessons.
