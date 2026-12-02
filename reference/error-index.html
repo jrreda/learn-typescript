@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error Index</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Every error in this course</h1>
+  <p class="subtitle">Long error? Read the last line first, then the path above it.</p>
+  <table>
+    <tr><th>Code</th><th>Message (shortened)</th><th>Usual fix</th><th>Lesson</th></tr>
+    <tr><td><code>TS2551</code></td><td>Property doesn't exist. Did you mean…?</td><td>Fix the typo</td><td><a href="../lessons/0001-what-typescript-actually-is.html">1</a></td></tr>
+    <tr><td><code>TS2339</code></td><td>Property doesn't exist on type</td><td>Check the value's type; on a union, narrow first</td><td><a href="../lessons/0003-unions-and-narrowing.html">3</a></td></tr>
+    <tr><td><code>TS2741</code></td><td>Property is missing but required</td><td>Pass it, or make it optional</td><td><a href="../lessons/0001-what-typescript-actually-is.html">1</a></td></tr>
+    <tr><td><code>TS7006</code></td><td>Parameter implicitly has an 'any' type</td><td>Annotate the parameter</td><td><a href="../lessons/0002-reading-what-typescript-thinks.html">2</a></td></tr>
+    <tr><td><code>TS7031</code></td><td>Binding element implicitly has an 'any' type</td><td>Type the props</td><td><a href="../lessons/0004-typing-react-components.html">4</a></td></tr>
+    <tr><td><code>TS2820</code></td><td>Type not assignable. Did you mean…?</td><td>Fix the misspelled literal</td><td><a href="../lessons/0012-review-and-final-challenge.html">12</a></td></tr>
+    <tr><td><code>TS2345</code></td><td>Argument not assignable to parameter</td><td>Fix the value, or stop it widening</td><td><a href="../lessons/0002-reading-what-typescript-thinks.html">2</a></td></tr>
+    <tr><td><code>TS2322</code></td><td>Type not assignable to type</td><td>Compare the two types; read the last line</td><td><a href="../lessons/0004-typing-react-components.html">4</a></td></tr>
+    <tr><td><code>TS18047 / TS18048</code></td><td>Possibly null / undefined</td><td>Narrow, <code>?.</code>, <code>??</code>, or a default</td><td><a href="../lessons/0003-unions-and-narrowing.html">3</a></td></tr>
+    <tr><td><code>TS2353</code></td><td>Object literal may only specify known properties</td><td>Remove the extra field, or fix the type</td><td><a href="../lessons/0006-discriminated-unions.html">6</a></td></tr>
+    <tr><td><code>TS2554</code></td><td>Expected N arguments, but got M</td><td>Fix the call, or the function's type</td><td><a href="../lessons/0005-reading-generics.html">5</a></td></tr>
+    <tr><td><code>TS7053</code></td><td>Can't use string to index type</td><td><code>keyof</code></td><td><a href="../lessons/0007-derived-types.html">7</a></td></tr>
+    <tr><td><code>TS2769</code></td><td>No overload matches this call</td><td>Find the overload you meant; read its last line</td><td><a href="../lessons/0009-reading-long-errors.html">9</a></td></tr>
+    <tr><td><code>TS18046</code></td><td>Value is of type 'unknown'</td><td>Narrow it, or use a type guard</td><td><a href="../lessons/0010-data-from-outside.html">10</a></td></tr>
+    <tr><td><code>TS2575</code></td><td>No overload expects N arguments</td><td>Match one of the listed signatures</td><td><a href="../lessons/0011-reading-declaration-files.html">11</a></td></tr>
+    <tr><td><code>TS7010</code></td><td>Lacks return-type annotation</td><td>Add the return type to the declaration</td><td><a href="../lessons/0011-reading-declaration-files.html">11</a></td></tr>
+    <tr><td><code>TS1360</code></td><td>Does not satisfy the expected type</td><td>Fix the value; <code>satisfies</code> found a real gap</td><td><a href="../lessons/0012-review-and-final-challenge.html">12</a></td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0009-reading-long-errors.html">Lesson 9</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/understanding-errors.html">Handbook → Understanding Errors</a>.</p>
+</main>
+</body>
+</html>

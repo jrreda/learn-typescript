@@ -1,0 +1,186 @@
+/* Shared stylesheet for every lesson and reference page in this course.
+   Tufte-ish: one readable column, generous margins, notes in the margin on wide screens. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap");
+
+:root {
+  --bg: #fffdf8;
+  --surface: #f6f2e9;
+  --surface-2: #ede7da;
+  --ink: #1f1d1a;
+  --ink-soft: #57524a;
+  --rule: #d9d1c1;
+  --accent: #2f5fa7;      /* TypeScript-ish blue, muted */
+  --accent-soft: #e3ebf7;
+  --good: #2c7a4b;
+  --good-soft: #e2f2e8;
+  --bad: #b23a2e;
+  --bad-soft: #f8e3df;
+  --erased: #9a8f7d;      /* colour for "types that get erased" */
+  --code-bg: #f3efe6;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --measure: 40rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1917; --surface: #23221f; --surface-2: #2d2b27; --ink: #ece7dd; --ink-soft: #b3ab9d;
+    --rule: #3d3a34; --accent: #8db3ec; --accent-soft: #233149; --good: #7cc99a; --good-soft: #1f3528;
+    --bad: #f0907f; --bad-soft: #3e2420; --erased: #8a8173; --code-bg: #24231f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1917; --surface: #23221f; --surface-2: #2d2b27; --ink: #ece7dd; --ink-soft: #b3ab9d;
+  --rule: #3d3a34; --accent: #8db3ec; --accent-soft: #233149; --good: #7cc99a; --good-soft: #1f3528;
+  --bad: #f0907f; --bad-soft: #3e2420; --erased: #8a8173; --code-bg: #24231f;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 19px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--serif); line-height: 1.55; font-feature-settings: "kern", "liga", "onum";
+}
+main { max-width: calc(var(--measure) + 2rem); margin: 0 auto; padding: 2.5rem 1rem 5rem; }
+@media (min-width: 70rem) { main { max-width: 62rem; padding-right: 22rem; position: relative; } }
+
+/* Header / nav */
+.course-nav { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-soft); display: flex; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 0.6rem; }
+.course-nav a { color: inherit; }
+.kicker { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 2rem 0 0.2rem; }
+h1 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 0.6rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.35rem; margin: 2.6rem 0 0.6rem; font-weight: 600; }
+h3 { font-size: 1.05rem; margin: 1.8rem 0 0.4rem; font-weight: 600; }
+.subtitle { font-size: 1.15rem; font-style: italic; color: var(--ink-soft); margin: 0 0 1.5rem; }
+p, li { max-width: var(--measure); }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+strong { font-weight: 600; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+
+/* The win box at the top of each lesson */
+.win { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.8rem 1rem; margin: 1.2rem 0;
+  max-width: var(--measure); border-radius: 0 6px 6px 0; }
+.win b { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; display: block; color: var(--accent); }
+
+/* Big one-sentence models */
+.model { font-size: 1.4rem; line-height: 1.35; margin: 1.5rem 0; max-width: var(--measure); font-weight: 600; }
+.model em { color: var(--accent); font-style: normal; }
+
+/* Margin notes (Tufte sidenotes). On narrow screens they sit inline. */
+.sidenote { display: block; font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); margin: 0.5rem 0 1rem;
+  padding-left: 0.8rem; border-left: 2px solid var(--rule); max-width: var(--measure); }
+@media (min-width: 70rem) {
+  .sidenote { position: absolute; right: 1rem; width: 18rem; margin-top: -3.2rem; border-left: 0; padding-left: 0; }
+}
+
+/* Code */
+code, pre, textarea.code { font-family: var(--mono); font-size: 0.78rem; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+:not(pre) > code { background: var(--code-bg); padding: 0.08em 0.3em; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 6px; overflow-x: auto; line-height: 1.5;
+  max-width: var(--measure); border: 1px solid var(--rule); }
+.erased { color: var(--erased); text-decoration: line-through; text-decoration-color: var(--erased); }
+.kept { color: var(--ink); }
+
+/* Side-by-side TS → JS */
+.pair { display: grid; grid-template-columns: 1fr; gap: 0.6rem; max-width: var(--measure); margin: 1rem 0; }
+@media (min-width: 40rem) { .pair { grid-template-columns: 1fr 1fr; } }
+.pair figure { margin: 0; }
+.pair figcaption, .label { font-family: var(--mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 0.3rem; }
+.pair pre { margin: 0; height: 100%; }
+
+/* Pipeline diagram */
+.pipeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.4rem; max-width: var(--measure); margin: 1.2rem 0; font-size: 0.85rem; }
+.pipeline .stage { flex: 1 1 8rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.6rem 0.7rem; background: var(--surface); }
+.pipeline .stage b { display: block; font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.pipeline .arrow { align-self: center; color: var(--ink-soft); font-family: var(--mono); }
+.pipeline .stage.gone { border-style: dashed; }
+
+/* Tables (reference pages) */
+table { border-collapse: collapse; width: 100%; max-width: var(--measure); font-size: 0.88rem; margin: 1rem 0; }
+th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); font-weight: 600; }
+
+/* Citations */
+.cite { font-size: 0.72em; vertical-align: super; line-height: 0; }
+.cite a { text-decoration: none; }
+
+/* Practice blocks shared by quiz.js and ts-check.js */
+.practice { border: 1px solid var(--rule); border-radius: 8px; padding: 1rem 1.1rem 1.1rem; margin: 1.4rem 0; background: var(--surface); max-width: var(--measure); }
+.practice .label { margin: 0 0 0.4rem; }
+.practice .prompt { margin: 0 0 0.8rem; font-weight: 600; }
+.practice pre { background: var(--bg); }
+
+.quiz .options { display: grid; gap: 0.45rem; }
+.quiz button.option { font: inherit; font-size: 0.92rem; text-align: left; padding: 0.55rem 0.75rem; border-radius: 6px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); cursor: pointer; }
+.quiz button.option:hover:not(:disabled) { border-color: var(--accent); }
+.quiz button.option:disabled { cursor: default; }
+.quiz button.option.correct { background: var(--good-soft); border-color: var(--good); }
+.quiz button.option.wrong { background: var(--bad-soft); border-color: var(--bad); }
+.quiz .why { display: none; margin: 0.8rem 0 0; font-size: 0.9rem; }
+.quiz.answered .why { display: block; }
+.verdict { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-right: 0.4rem; }
+.verdict.good { color: var(--good); } .verdict.bad { color: var(--bad); }
+.score { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-soft); }
+
+/* Live TypeScript editor */
+.ts-editor textarea.code { width: 100%; min-height: 9rem; resize: vertical; padding: 0.75rem 0.9rem; border-radius: 6px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); line-height: 1.5; tab-size: 2; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.ts-editor textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ts-editor .status { font-family: var(--mono); font-size: 0.72rem; margin: 0.5rem 0 0.3rem; color: var(--ink-soft); }
+.ts-editor .diags { list-style: none; padding: 0; margin: 0.3rem 0 0; display: grid; gap: 0.35rem; }
+.ts-editor .diags li { font-family: var(--mono); font-size: 0.74rem; line-height: 1.45; background: var(--bad-soft); border-left: 3px solid var(--bad);
+  padding: 0.4rem 0.6rem; border-radius: 0 4px 4px 0; white-space: pre-wrap; max-width: none; }
+.ts-editor .diags li .where { color: var(--bad); font-weight: 600; }
+.ts-editor .goal { font-size: 0.85rem; margin: 0.6rem 0 0; padding: 0.45rem 0.7rem; border-radius: 6px; }
+.ts-editor .goal.solved { background: var(--good-soft); color: var(--good); font-weight: 600; }
+.ts-editor .goal.pending { background: var(--surface-2); color: var(--ink-soft); }
+.ts-editor .controls { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
+.ts-editor .controls button, .btn { font-family: var(--mono); font-size: 0.7rem; padding: 0.35rem 0.6rem; border-radius: 5px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); cursor: pointer; }
+.ts-editor .controls button:hover, .btn:hover { border-color: var(--accent); }
+.ts-editor .js-out { display: none; margin-top: 0.6rem; }
+.ts-editor.show-js .js-out { display: block; }
+.ts-editor .hint { display: none; font-size: 0.88rem; margin-top: 0.6rem; color: var(--ink-soft); }
+.ts-editor.show-hint .hint { display: block; }
+
+/* Callouts */
+.ask { border: 1px dashed var(--accent); border-radius: 8px; padding: 0.8rem 1rem; margin: 2rem 0; max-width: var(--measure); font-size: 0.95rem; }
+.source { border-top: 2px solid var(--ink); padding-top: 0.8rem; margin-top: 2.5rem; max-width: var(--measure); }
+.source .label { color: var(--ink); }
+.next { font-size: 0.95rem; color: var(--ink-soft); }
+footer.refs { font-size: 0.78rem; color: var(--ink-soft); margin-top: 3rem; max-width: var(--measure); }
+footer.refs ol { padding-left: 1.2rem; }
+footer.refs li { margin: 0.2rem 0; }
+
+/* Print */
+@media print {
+  :root { --bg: #fff; --surface: #fff; --code-bg: #f6f6f6; }
+  html { font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  .course-nav, .controls, .ask, .ts-editor .status { display: none; }
+  .quiz .why { display: block; }
+  .practice, pre, table { break-inside: avoid; }
+  .sidenote { position: static; width: auto; }
+  a { color: inherit; }
+}
+
+/* Hover simulation in the live editor */
+.ts-editor .probe { font-family: var(--mono); font-size: 0.74rem; margin-top: 0.45rem; padding: 0.35rem 0.6rem; border-radius: 4px;
+  background: var(--surface-2); color: var(--ink-soft); }
+.ts-editor .probe.on { background: var(--accent-soft); color: var(--ink); }
+.probe-name { font-weight: 600; }
+.probe-type, .tp-answer { color: var(--accent); font-weight: 600; }
+
+/* Predict-the-type drill (type-predict.js) */
+.type-predict .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.type-predict .row code.tp-target { font-weight: 600; }
+.type-predict input { font-family: var(--mono); font-size: 0.8rem; flex: 1 1 12rem; padding: 0.4rem 0.55rem; border-radius: 5px;
+  border: 1px solid var(--rule); background: var(--bg); color: var(--ink); }
+.type-predict input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.type-predict.right input { border-color: var(--good); background: var(--good-soft); }
+.type-predict.wrong input { border-color: var(--bad); background: var(--bad-soft); }
+.type-predict .result { display: none; margin-top: 0.7rem; font-size: 0.9rem; }
+.type-predict.done .result { display: block; }
+.type-predict .result .actual { font-family: var(--mono); font-size: 0.78rem; }
+@media print { .type-predict .result { display: block; } .type-predict .row { display: none; } }

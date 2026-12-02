@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Hooks</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0007-derived-types.html">← Lesson 7</a>
+    <span>Lesson 8</span>
+    <a href="0009-reading-long-errors.html">Lesson 9 →</a>
+    <a href="../reference/hooks.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 8 · React · ~15 min</p>
+  <h1>Typing hooks, including your own</h1>
+  <p class="subtitle">Nothing here is a new rule. It's unions, narrowing and discriminated unions, wearing hook names.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll type refs, reducers, context and custom hooks, and spot the array-instead-of-tuple bug on sight.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>Two from lesson 7, one from lesson 4.</p>
+
+  <div class="practice type-predict" data-target="other">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>const ROLES = ["admin", "guest"] as const;
+type Role = (typeof ROLES)[number];
+
+function greet(role: Role) {
+  if (role === "admin") return "Welcome back";
+  const other = role;
+  return other;
+}</code></pre>
+    <div class="why">The union is <code>"admin" | "guest"</code>, and the check removed <code>"admin"</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">What does <code>Omit&lt;User, "email"&gt;</code> give you?</p>
+    <div class="options">
+      <button class="option">A user object with email deleted</button>
+      <button class="option">User's type with email made optional</button>
+      <button class="option">Only the email property's own type</button>
+      <button class="option">User's type without the email property</button>
+    </div>
+    <div class="why">It's a type. No object changes, and it's erased.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="message" data-tsx>
+    <p class="label">Warm-up 3 · predict</p>
+<pre><code>import { useState } from "react";
+
+export function Banner() {
+  const [message, setMessage] = useState&lt;string | null&gt;(null);
+  return null;
+}</code></pre>
+    <div class="why">The type argument says what it <em>will</em> hold, not just how it starts.</div>
+  </div>
+
+  <h2>1. <code>useRef</code>: two jobs, two types</h2>
+  <table>
+    <tr><th>Job</th><th>Write</th><th><code>.current</code> is</th></tr>
+    <tr><td>Point at a DOM element</td><td><code>useRef&lt;HTMLInputElement&gt;(null)</code></td><td><code>HTMLInputElement | null</code></td></tr>
+    <tr><td>Remember a value without re-rendering</td><td><code>useRef(0)</code></td><td><code>number</code></td></tr>
+  </table>
+  <p>The element one starts as <code>null</code> because nothing has mounted yet, so check before using it.<span class="cite"><a href="#ref1">1</a></span> The value one is inferred like <code>useState</code>, and needs a type argument for the same reason when it starts empty.<span class="cite"><a href="#ref2">2</a></span></p>
+
+  <div class="practice ts-editor" data-tsx data-require="\.focus\(" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by handling the not-mounted case.">
+    <p class="label">Exercise 1 · a DOM ref</p>
+    <p class="prompt">Lesson 3's error, in its most common React form.</p>
+<textarea class="code">
+import { useRef } from "react";
+
+export function Search() {
+  const inputRef = useRef&lt;HTMLInputElement&gt;(null);
+
+  function focusInput() {
+    inputRef.current.focus();
+  }
+
+  return (
+    &lt;div&gt;
+      &lt;input ref={inputRef} /&gt;
+      &lt;button onClick={focusInput}&gt;Focus&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}
+</textarea>
+    <div class="hint"><code>inputRef.current?.focus();</code>, or an <code>if</code>.</div>
+  </div>
+
+  <h2>2. <code>useReducer</code>: lesson 6 in disguise</h2>
+  <p>An action type is a discriminated union, and its discriminant is usually <code>type</code>. Annotate the reducer's two parameters and its return. <code>useReducer</code> infers the rest, including which actions <code>dispatch</code> accepts.<span class="cite"><a href="#ref3">3</a></span></p>
+<pre><code>type State  = { count: number };
+type Action = { type: "increment" } | { type: "set"; value: number };
+
+function reducer(state: State, action: Action): State { … }</code></pre>
+
+  <div class="practice ts-editor" data-tsx data-require="type: &quot;set&quot;; value: number[\s\S]*dispatch\(\{" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by fixing the dispatch, not Action.">
+    <p class="label">Exercise 2 · a bad dispatch</p>
+    <p class="prompt">The reducer is right. Read the second line of the error.</p>
+<textarea class="code">
+import { useReducer } from "react";
+
+type State = { count: number };
+type Action = { type: "increment" } | { type: "set"; value: number };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "increment": return { count: state.count + 1 };
+    case "set":       return { count: action.value };
+  }
+}
+
+export function Counter() {
+  const [state, dispatch] = useReducer(reducer, { count: 0 });
+  return &lt;button onClick={() =&gt; dispatch({ type: "set" })}&gt;{state.count}&lt;/button&gt;;
+}
+</textarea>
+    <div class="hint">A <code>"set"</code> action needs a <code>value</code>: <code>dispatch({ type: "set", value: 10 })</code>.</div>
+  </div>
+
+  <h2>3. Custom hooks: the array trap</h2>
+  <p>Return <code>[on, toggle]</code> from your own hook and TypeScript infers an <em>array</em> whose elements could each be either thing, because arrays widen (lesson 2). What you want is a <strong>tuple</strong>: a fixed-length array with a type per position.</p>
+
+  <div class="practice type-predict" data-target="open" data-tsx data-accept="(() =&gt; void) | boolean">
+    <p class="label">Predict 1 · what did we get?</p>
+<pre><code>import { useState } from "react";
+
+function useToggle(initial: boolean) {
+  const [on, setOn] = useState(initial);
+  const toggle = () =&gt; setOn(o =&gt; !o);
+  return [on, toggle];
+}
+
+export function Menu() {
+  const [open, toggleOpen] = useToggle(false);
+  return null;
+}</code></pre>
+    <div class="why">Each element might be the boolean <em>or</em> the function, so both variables get the whole union.</div>
+  </div>
+  <p>Three good fixes: end with <code>as const</code>, annotate the return type (<code>: [boolean, () =&gt; void]</code>), or return an object. The cheatsheet suggests an object once there are more than two values.<span class="cite"><a href="#ref4">4</a></span></p>
+
+  <div class="practice ts-editor" data-tsx data-require="const \[open, toggleOpen\] = useToggle\(false\);\s*return &lt;button onClick=\{toggleOpen\}&gt;" data-mode="fix" data-forbid="any" data-forbid-pattern="\bas\b(?!\s+const\b)|[\w)\]]!(?!=)" data-forbid-label="the as or ! assertion" data-goal="Goal: zero errors, without changing Menu.">
+    <p class="label">Exercise 3 · fix the hook</p>
+    <p class="prompt">Fix <code>useToggle</code>. Its callers are fine. (<code>as const</code> is allowed here; any other <code>as</code> isn't.)</p>
+<textarea class="code">
+import { useState } from "react";
+
+function useToggle(initial: boolean) {
+  const [on, setOn] = useState(initial);
+  const toggle = () =&gt; setOn(o =&gt; !o);
+  return [on, toggle];
+}
+
+export function Menu() {
+  const [open, toggleOpen] = useToggle(false);
+  return &lt;button onClick={toggleOpen}&gt;{open ? "Close" : "Open"}&lt;/button&gt;;
+}
+</textarea>
+    <div class="hint"><code>return [on, toggle] as const;</code>, or <code>function useToggle(initial: boolean): [boolean, () =&gt; void]</code>.</div>
+  </div>
+
+  <h2>4. Context: narrow once, for everyone</h2>
+  <p>With no sensible default, a context is created as <code>createContext&lt;Auth | null&gt;(null)</code>. Every reader then faces <code>| null</code>. React's docs recommend a small hook that throws when the value is missing, so the narrowing happens in one place.<span class="cite"><a href="#ref5">5</a></span></p>
+
+  <div class="practice ts-editor" data-tsx data-require="createContext&lt;Auth \| null&gt;\(null\)[\s\S]*throw new Error[\s\S]*&lt;p&gt;\{auth\.userName\}" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by throwing in useAuth when there&#x27;s no value.">
+    <p class="label">Exercise 4 · stretch: a context hook</p>
+    <p class="prompt">Fix this inside <code>useAuth</code>, so <code>Header</code> needs no check.</p>
+<textarea class="code">
+import { createContext, useContext } from "react";
+
+type Auth = { userName: string };
+const AuthContext = createContext&lt;Auth | null&gt;(null);
+
+function useAuth() {
+  const auth = useContext(AuthContext);
+  return auth;
+}
+
+export function Header() {
+  const auth = useAuth();
+  return &lt;p&gt;{auth.userName}&lt;/p&gt;;
+}
+</textarea>
+    <div class="hint"><code>if (!auth) throw new Error("useAuth needs an AuthContext provider");</code> before the return.</div>
+  </div>
+
+  <h2>5. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 1</p>
+    <p class="prompt">After <code>useRef&lt;HTMLInputElement&gt;(null)</code>, why does <code>.current</code> include <code>null</code>?</p>
+    <div class="options">
+      <button class="option">useRef always returns null in strict</button>
+      <button class="option">HTMLInputElement may be an empty element</button>
+      <button class="option">The element isn't there before mounting</button>
+      <button class="option">React clears refs after every render</button>
+    </div>
+    <div class="why">The type describes the whole lifetime, including before the first mount.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>on</code> is a boolean and <code>toggle</code> a function. What's inferred for <code>return [on, toggle]</code>?</p>
+    <div class="options">
+      <button class="option"><code>(boolean | (() =&gt; void))[]</code></button>
+      <button class="option"><code>[boolean, () =&gt; void]</code></button>
+      <button class="option"><code>any[]</code></button>
+      <button class="option"><code>readonly [boolean, () =&gt; void]</code></button>
+    </div>
+    <div class="why">Without help, arrays widen to one element type. <code>as const</code> gives the read-only tuple.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 3</p>
+    <p class="prompt">What does throwing inside <code>useAuth</code> do for the types?</p>
+    <div class="options">
+      <button class="option">It makes the context load much faster</button>
+      <button class="option">It narrows null away for every caller</button>
+      <button class="option">It removes the need for a provider</button>
+      <button class="option">It converts null into an empty object</button>
+    </div>
+    <div class="why">After the throw, only <code>Auth</code> can be returned, so that becomes the hook's return type.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Your turn, with real code.</strong> Paste one real hook or component from work (with anything private removed), and we'll check its types together.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://react.dev/learn/typescript#example-hooks">react.dev: <em>Using TypeScript → Example Hooks</em></a>. Then the <a href="https://github.com/typescript-cheatsheets/react#custom-hooks">Custom Hooks</a> section of the React TypeScript Cheatsheet.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/hooks.html">hooks cheat sheet</a>. <strong>Next lesson:</strong> <a href="0009-reading-long-errors.html">reading long, nested errors</a>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">React TypeScript Cheatsheet, <a href="https://github.com/typescript-cheatsheets/react#option-1-dom-element-ref">useRef → DOM element ref</a>.</li>
+      <li id="ref2">React TypeScript Cheatsheet, <a href="https://github.com/typescript-cheatsheets/react#option-2-mutable-value-ref">useRef → Mutable value ref</a>.</li>
+      <li id="ref3">react.dev, <a href="https://react.dev/learn/typescript#typing-usereducer">Using TypeScript → useReducer</a>.</li>
+      <li id="ref4">React TypeScript Cheatsheet, <a href="https://github.com/typescript-cheatsheets/react#custom-hooks">Custom Hooks</a>.</li>
+      <li id="ref5">react.dev, <a href="https://react.dev/learn/typescript#typing-usecontext">Using TypeScript → useContext</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

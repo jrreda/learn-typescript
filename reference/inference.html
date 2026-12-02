@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inference Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="mental-model.html">Mental model</a><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>What TypeScript infers</h1>
+  <p class="subtitle">Hover before you guess. This page covers what you'll see.</p>
+
+  <p class="model"><em>Annotate parameters</em> (and props). <em>Let inference do the rest.</em></p>
+
+  <h2>Values</h2>
+  <table>
+    <tr><th>You write</th><th>Hover shows</th><th>Why</th></tr>
+    <tr><td><code>let s = "dark"</code></td><td><code>string</code></td><td><code>let</code> can be reassigned → widened</td></tr>
+    <tr><td><code>const s = "dark"</code></td><td><code>"dark"</code></td><td><code>const</code> can't change → literal type</td></tr>
+    <tr><td><code>const n = 3 + 4</code></td><td><code>number</code></td><td>Computed, not a literal</td></tr>
+    <tr><td><code>const a = ["x", "y"]</code></td><td><code>string[]</code></td><td>Contents can change → widened</td></tr>
+    <tr><td><code>const o = { on: false }</code></td><td><code>{ on: boolean; }</code></td><td>Properties can change → widened</td></tr>
+  </table>
+
+  <h2>Functions</h2>
+  <table>
+    <tr><th>Situation</th><th>Type comes from</th></tr>
+    <tr><td>Return type</td><td>Inferred from <code>return</code> statements</td></tr>
+    <tr><td>Callback parameter (<code>arr.map(x =&gt; …)</code>, <code>onClick={e =&gt; …}</code>)</td><td><strong>Contextual typing</strong>: whoever calls the callback</td></tr>
+    <tr><td>Standalone function parameter</td><td><strong>Nothing.</strong> You must annotate it, or get <code>TS7006</code> under <code>strict</code></td></tr>
+  </table>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Usually means</th><th>Fix</th></tr>
+    <tr><td><code>TS7006</code> Parameter 'x' implicitly has an 'any' type</td><td>Unannotated parameter</td><td><code>(x: SomeType)</code></td></tr>
+    <tr><td><code>TS2345</code> Argument of type 'string' is not assignable to parameter of type '"a" | "b"'</td><td>A <code>let</code> (or object property) was widened to <code>string</code></td><td>Use <code>const</code>, or annotate: <code>let x: Mode = "a"</code></td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0002-reading-what-typescript-thinks.html">Lesson 2</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html">Handbook → Everyday Types</a>.</p>
+</main>
+</body>
+</html>

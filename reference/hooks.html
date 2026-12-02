@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Hooks</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Typing hooks</h1>
+  <p class="subtitle">Inference first. Add a type where it can't know.</p>
+  <table>
+    <tr><th>Hook</th><th>Write</th><th>Notes</th></tr>
+    <tr><td><code>useState</code></td><td><code>useState&lt;User | null&gt;(null)</code></td><td>Type argument when the start value is a placeholder</td></tr>
+    <tr><td><code>useRef</code> (element)</td><td><code>useRef&lt;HTMLInputElement&gt;(null)</code></td><td>Use <code>ref.current?.…</code></td></tr>
+    <tr><td><code>useRef</code> (value)</td><td><code>useRef(0)</code></td><td>Inferred; type argument if it starts empty</td></tr>
+    <tr><td><code>useReducer</code></td><td>Annotate <code>(state: State, action: Action): State</code></td><td><code>Action</code> is a discriminated union on <code>type</code></td></tr>
+    <tr><td><code>createContext</code></td><td><code>createContext&lt;Auth | null&gt;(null)</code></td><td>Wrap <code>useContext</code> in a hook that throws</td></tr>
+    <tr><td>Custom hook, two values</td><td><code>return [on, toggle] as const</code></td><td>Or annotate the tuple</td></tr>
+    <tr><td>Custom hook, more values</td><td>Return an object</td><td>No ordering to remember</td></tr>
+  </table>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Means</th></tr>
+    <tr><td><code>TS18047</code> 'ref.current' is possibly 'null'</td><td>Not mounted yet</td></tr>
+    <tr><td><code>TS2322</code> Type 'boolean | (() => void)' is not assignable …</td><td>A hook returned an array, not a tuple</td></tr>
+    <tr><td><code>TS2345</code> … not assignable to parameter of type 'Action'</td><td>A dispatch is missing a field</td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0008-typing-hooks.html">Lesson 8</a>. Sources: <a href="https://react.dev/learn/typescript">react.dev → Using TypeScript</a>, <a href="https://github.com/typescript-cheatsheets/react">React TypeScript Cheatsheet</a>.</p>
+</main>
+</body>
+</html>

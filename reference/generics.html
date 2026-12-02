@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generics Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="react-types.html">React types</a><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Reading generics</h1>
+  <p class="subtitle">A generic is a template. Reading it is substitution.</p>
+
+  <p class="model">1. <em>Find the blanks.</em> 2. <em>Work out what fills each one.</em> 3. <em>Substitute everywhere.</em></p>
+
+  <h2>Syntax</h2>
+  <table>
+    <tr><th>You see</th><th>Read it as</th></tr>
+    <tr><td><code>function first&lt;T&gt;(items: T[]): T | undefined</code></td><td>For some type T: takes an array of T, gives a T or <code>undefined</code></td></tr>
+    <tr><td><code>type Field&lt;T&gt; = { value: T }</code></td><td>A type with one blank</td></tr>
+    <tr><td><code>Field&lt;number&gt;</code></td><td>That type with <code>number</code> in every T</td></tr>
+    <tr><td><code>useState&lt;User | null&gt;(null)</code></td><td>Filling the blank yourself (type argument)</td></tr>
+    <tr><td><code>&lt;T extends { id: number }&gt;</code></td><td>T is anything that has a numeric <code>id</code> (constraint)</td></tr>
+  </table>
+
+  <h2>Who fills the blank?</h2>
+  <table>
+    <tr><th>Case</th><th>Filled by</th></tr>
+    <tr><td><code>first(["a"])</code></td><td>Inference, from the argument</td></tr>
+    <tr><td><code>[1, 2].map(n =&gt; n &gt; 1)</code></td><td>Inference, from the callback's return</td></tr>
+    <tr><td><code>useState&lt;string[]&gt;([])</code></td><td>You, because <code>[]</code> doesn't say enough</td></tr>
+  </table>
+
+  <h2>React's setter, decoded</h2>
+<pre><code>Dispatch&lt;SetStateAction&lt;string&gt;&gt;
+  SetStateAction&lt;string&gt; = string | ((prevState: string) =&gt; string)
+  Dispatch&lt;A&gt;            = (value: A) =&gt; void
+→ a function taking a new string, or an updater function</code></pre>
+  <p>As a prop: <code>setQuery: Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code>, or the simpler <code>(value: string) =&gt; void</code> if you only pass values.</p>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Means</th></tr>
+    <tr><td><code>TS2345</code> Argument … not assignable … <em>Property 'id' is missing</em></td><td>The argument doesn't meet the constraint</td></tr>
+    <tr><td><code>TS2554</code> Expected 0 arguments, but got 1</td><td>The function type is declared with fewer parameters than you pass</td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0005-reading-generics.html">Lesson 5</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#generic-functions">Handbook → Generic Functions</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unions and Narrowing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0002-reading-what-typescript-thinks.html">← Lesson 2</a>
+    <span>Lesson 3</span>
+    <a href="0004-typing-react-components.html">Lesson 4 →</a>
+    <a href="../reference/unions-narrowing.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 3 · Unions and narrowing · ~15 min</p>
+  <h1>"Possibly undefined": unions, and how <code>if</code> narrows them</h1>
+  <p class="subtitle">The error you'll meet most in a React codebase isn't a typo. It's TypeScript reminding you that a value might not be there.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll read a union like <code>User | undefined</code>, know which operations it allows, and fix <code>'x' is possibly 'undefined'</code> the right way: by checking, not by silencing the error with <code>!</code>.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>Two from lesson 2, one from lesson 1. Mixing old topics in like this is deliberate, so recall from memory.</p>
+
+  <div class="practice type-predict" data-target="first">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>const sizes = ["sm", "md", "lg"];
+const first = sizes[0];</code></pre>
+    <div class="why"><code>sizes</code> widened to <code>string[]</code>, so an element is a <code>string</code>, not <code>"sm"</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="b">
+    <p class="label">Warm-up 2 · predict</p>
+<pre><code>const buttons = [{ label: "Save", primary: true }];
+buttons.forEach(b => console.log(b.label));</code></pre>
+    <div class="why">Contextual typing gives <code>b</code> the array's element type, and the object's properties widened when it was inferred.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Warm-up 3</p>
+    <p class="prompt">You get <code>lesson.ts(12,5): error TS2345: Argument of type…</code>. What do you paste into a search engine?</p>
+    <div class="options">
+      <button class="option">The TS2345 code and message</button>
+      <button class="option">The file name and line</button>
+      <button class="option">Only the column number shown</button>
+      <button class="option">The whole path to lesson.ts</button>
+    </div>
+    <div class="why">The error code is stable across every codebase. The file and position only mean something in yours.</div>
+  </div>
+
+  <h2>1. A union means "one of these"</h2>
+  <p>You've already met one: <code>type Status = "idle" | "loading" | "done"</code>. The <code>|</code> builds a <strong>union type</strong>, and it works for any types, like <code>string | number</code> or <code>User | undefined</code>.</p>
+  <p>The rule that explains every union error: TypeScript only allows an operation if it's valid for <em>every</em> member of the union.<span class="cite"><a href="#ref1">1</a></span></p>
+<pre><code>function printId(id: string | number) {
+  id.toUpperCase();
+  // error TS2339: Property 'toUpperCase' does not exist on type 'string | number'.
+  //   Property 'toUpperCase' does not exist on type 'number'.
+}</code></pre>
+  <p>Read the second line of that message. It names the member that fails: <code>number</code> has no <code>toUpperCase</code>.</p>
+
+  <h2>2. Unions you never wrote</h2>
+  <p>Most unions in your code come from the APIs you call. Click each name below to see its type:</p>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · click names to "hover"</p>
+    <p class="prompt">Click <code>user</code>, <code>input</code> and <code>title</code>. Every one includes "might be missing".</p>
+<textarea class="code">
+type User = { id: number; name: string };
+const users: User[] = [{ id: 1, name: "Ada" }];
+
+const user = users.find(u => u.id === 2);          // not found → undefined
+const input = document.getElementById("email");    // no such element → null
+
+type CardProps = { heading: string; title?: string };
+function Card(props: CardProps) {
+  const title = props.title;                       // ? means it may be left out
+  return title;
+}
+</textarea>
+  </div>
+  <p>A <code>?</code> on a property (<code>title?: string</code>) means you must check for <code>undefined</code> before using it.<span class="cite"><a href="#ref2">2</a></span> In React, refs work the same way: <code>ref.current</code> is typed with <code>| null</code>, because it's empty until the element mounts.</p>
+
+  <h2>3. Narrowing: TypeScript follows your <code>if</code>s</h2>
+  <p>You don't escape a union with special syntax. You use the plain JavaScript checks you already write. TypeScript follows your code's paths and works out the most specific type at each point. This is <strong>narrowing</strong>, and a check it understands is a <strong>type guard</strong>.<span class="cite"><a href="#ref3">3</a></span></p>
+  <table>
+    <tr><th>Check</th><th>Removes</th><th>Watch out</th></tr>
+    <tr><td><code>typeof id === "string"</code></td><td>Everything but <code>string</code></td><td><code>typeof null</code> is <code>"object"</code><span class="cite"><a href="#ref4">4</a></span></td></tr>
+    <tr><td><code>if (user)</code></td><td><code>null</code>, <code>undefined</code></td><td>Also drops <code>""</code> and <code>0</code><span class="cite"><a href="#ref5">5</a></span></td></tr>
+    <tr><td><code>x !== undefined</code> / <code>x != null</code></td><td><code>undefined</code> / both</td><td><code>!= null</code> removes <code>null</code> <em>and</em> <code>undefined</code><span class="cite"><a href="#ref6">6</a></span></td></tr>
+    <tr><td><code>if (!user) return …;</code></td><td>Missing case, for the <em>rest of the function</em></td><td>This is "control flow analysis"<span class="cite"><a href="#ref7">7</a></span></td></tr>
+  </table>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · watch the type change</p>
+    <p class="prompt">Click each <code>id</code>, one by one. It's the same variable, with a different type on each line.</p>
+<textarea class="code">
+function formatId(id: string | number) {
+  if (typeof id === "string") {
+    return id.toUpperCase();
+  }
+  return id.toFixed(0);
+}
+</textarea>
+  </div>
+
+  <h2>4. Predict the narrowed type</h2>
+
+  <div class="practice type-predict" data-target="id" data-occurrence="3">
+    <p class="label">Predict 1 · inside the branch</p>
+<pre><code>function show(id: string | number) {
+  if (typeof id === "number") {
+    return id.toFixed(2);
+  }
+  return id;
+}</code></pre>
+    <div class="why">Inside <code>if (typeof id === "number")</code>, only <code>number</code> survives.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="id" data-occurrence="4">
+    <p class="label">Predict 2 · after the early return</p>
+<pre><code>function show(id: string | number) {
+  if (typeof id === "number") {
+    return id.toFixed(2);
+  }
+  return id;
+}</code></pre>
+    <div class="why">The <code>number</code> path already returned, so for the rest of the function <code>id</code> can only be a <code>string</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="user">
+    <p class="label">Predict 3 · where unions come from</p>
+<pre><code>type User = { id: number; name: string };
+const users: User[] = [];
+const user = users.find(u => u.name === "Ada");</code></pre>
+    <div class="why"><code>find</code> returns <code>undefined</code> when nothing matches, and its type says so.</div>
+  </div>
+
+  <h2>5. The escape hatch you'll see in code review: <code>!</code></h2>
+  <p><code>user!.name</code> is a <strong>non-null assertion</strong>. It means "trust me, this isn't <code>null</code> or <code>undefined</code>." It's an assertion like <code>as</code>, so it doesn't change runtime behaviour.<span class="cite"><a href="#ref8">8</a></span> If you're wrong, it crashes exactly like plain JavaScript. Use it only when you can prove the value is there. Otherwise, narrow.</p>
+
+  <h2>6. Practice: narrow, don't silence</h2>
+  <p>These editors reject <code>any</code>, <code>as</code> and <code>!</code>. Use a real check.</p>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors. Return &quot;Unknown&quot; when there's no such user.">
+    <p class="label">Exercise 1 · TS18048</p>
+    <p class="prompt">The most common error in React codebases. Handle the "not found" case.</p>
+<textarea class="code">
+type User = { id: number; name: string };
+const users: User[] = [{ id: 1, name: "Ada" }];
+
+function nameOf(id: number): string {
+  const user = users.find(u => u.id === id);
+  return user.name;
+}
+</textarea>
+    <div class="hint">Early return: <code>if (!user) return "Unknown";</code> before the last line. Or, in one line: <code>return user?.name ?? "Unknown";</code>. <code>?.</code> gives <code>undefined</code> when <code>user</code> is missing, and <code>??</code> replaces it.</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, handling both strings and numbers.">
+    <p class="label">Exercise 2 · TS2339 on a union</p>
+    <p class="prompt">Read the error's second line. Which member is the problem?</p>
+<textarea class="code">
+function formatId(id: string | number): string {
+  return id.toUpperCase();
+}
+</textarea>
+    <div class="hint"><code>if (typeof id === "string") return id.toUpperCase();</code> then handle the number, for example <code>return id.toString();</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors. A missing size should default to 32.">
+    <p class="label">Exercise 3 · stretch: optional props</p>
+    <p class="prompt">An avatar component where <code>size</code> is optional. You've written the fix in JavaScript a hundred times.</p>
+<textarea class="code">
+type AvatarProps = { name: string; size?: number };
+
+function avatarStyle(props: AvatarProps) {
+  const px = props.size * 2;
+  return { width: px, height: px };
+}
+</textarea>
+    <div class="hint">Give it a default: <code>const size = props.size ?? 32;</code> and use <code>size</code>. Or destructure with a default: <code>function avatarStyle({ name, size = 32 }: AvatarProps)</code>. Click <code>size</code> afterwards: the <code>| undefined</code> is gone.</div>
+  </div>
+
+  <h2>7. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 1</p>
+    <p class="prompt"><code>id</code> is <code>string | number</code>. Why is <code>id.toUpperCase()</code> an error?</p>
+    <div class="options">
+      <button class="option">Unions block all method calls entirely</button>
+      <button class="option">toUpperCase needs a type annotation first</button>
+      <button class="option">It isn't valid for every member</button>
+      <button class="option">TypeScript checks only the last member</button>
+    </div>
+    <div class="why">On a union, only operations valid for every member are allowed. <code>number</code> has no <code>toUpperCase</code>, so narrow first.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>const el = document.getElementById("x");</code> then <code>if (el) { … }</code>. Inside the braces, <code>el</code> is:</p>
+    <div class="options">
+      <button class="option"><code>HTMLElement | null</code></button>
+      <button class="option"><code>null</code></button>
+      <button class="option"><code>any</code></button>
+      <button class="option"><code>HTMLElement</code></button>
+    </div>
+    <div class="why">The truthiness check removes <code>null</code>, so inside the block only <code>HTMLElement</code> is left.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 3</p>
+    <p class="prompt">What does <code>user!.name</code> do at runtime?</p>
+    <div class="options">
+      <button class="option">Throws early if user is undefined</button>
+      <button class="option">Nothing; the ! is simply erased</button>
+      <button class="option">Converts undefined into an empty object</button>
+      <button class="option">Skips the property access when null</button>
+    </div>
+    <div class="why">Like <code>as</code> and <code>any</code>, <code>!</code> only talks to the type checker. If <code>user</code> is missing, <code>.name</code> still crashes.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> Try this at work: search your codebase for <code>!.</code> and <code>as </code>. Paste one or two here, and we'll work out together whether each is safe or should be a narrowing check.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~12 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">TypeScript Handbook: <em>Narrowing</em></a>. Read from the top through "Control flow analysis". Skip the rest for now; discriminated unions get their own lesson.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/unions-narrowing.html">unions and narrowing cheat sheet</a>. <strong>Next lesson:</strong> <a href="0004-typing-react-components.html">typing React components</a>: props, <code>children</code>, and event handlers. That's where everything so far meets your actual codebase.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#working-with-union-types">Everyday Types → Working with Union Types</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#optional-properties">Everyday Types → Optional Properties</a>; <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#strictnullchecks-on">strictNullChecks on</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">Narrowing</a> (introduction).</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#typeof-type-guards">Narrowing → typeof type guards</a>.</li>
+      <li id="ref5">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#truthiness-narrowing">Narrowing → Truthiness narrowing</a>.</li>
+      <li id="ref6">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#equality-narrowing">Narrowing → Equality narrowing</a>.</li>
+      <li id="ref7">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#control-flow-analysis">Narrowing → Control flow analysis</a>.</li>
+      <li id="ref8">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#non-null-assertion-operator-postfix-">Everyday Types → Non-null Assertion Operator</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

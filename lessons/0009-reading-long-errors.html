@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Long Errors</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0008-typing-hooks.html">← Lesson 8</a>
+    <span>Lesson 9</span>
+    <a href="0010-data-from-outside.html">Lesson 10 →</a>
+    <a href="../reference/error-index.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 9 · Fixing errors · ~15 min</p>
+  <h1>Long errors are short errors, nested</h1>
+  <p class="subtitle">A 20-line error usually has one useful line. Here's how to go straight to it.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll find the cause in a nested error in seconds, and recognise the React errors that look the scariest.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>One each from lessons 8, 7 and 6.</p>
+
+  <div class="practice type-predict" data-target="second">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>function usePair() {
+  return ["label", 1] as const;
+}
+const [first, second] = usePair();</code></pre>
+    <div class="why"><code>as const</code> makes a tuple of exact literals, so position two is <code>1</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">What type do you get from reading <code>email</code> on a <code>Partial&lt;User&gt;</code>?</p>
+    <div class="options">
+      <button class="option"><code>string</code></button>
+      <button class="option"><code>string | undefined</code></button>
+      <button class="option"><code>string | null</code></button>
+      <button class="option"><code>undefined</code></button>
+    </div>
+    <div class="why"><code>Partial</code> makes the property optional, and reading an optional property may give <code>undefined</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="why">
+    <p class="label">Warm-up 3 · predict</p>
+<pre><code>type Result = { ok: true; value: number } | { ok: false; reason: string };
+
+function explain(result: Result) {
+  if (result.ok) return "fine";
+  const why = result.reason;
+  return why;
+}</code></pre>
+    <div class="why"><code>ok</code> is the discriminant. Only the <code>false</code> member is left.</div>
+  </div>
+
+  <h2>1. A long error is a chain of "why?"</h2>
+  <p>Each indented line answers "why?" about the line above it. The handbook describes errors exactly this way.<span class="cite"><a href="#ref1">1</a></span> The top line is the big picture, and it's often huge. The concrete cause is usually at the bottom.</p>
+<pre><code>error TS2345: Argument of type '{ id: number; customer: { … } }' is not
+  assignable to parameter of type 'Order'.
+  The types of 'customer.address.zip' are incompatible between these types.
+    Type 'number' is not assignable to type 'string'.</code></pre>
+  <p class="model">Read the <em>last line</em> first, then the <em>path</em> above it. Use the top line only to see where you are.</p>
+  <p>Here, that means: at <code>customer.address.zip</code>, you gave a <code>number</code> where a <code>string</code> is needed. You can skip everything else.</p>
+
+  <div class="practice ts-editor" data-require="zip: string[\s\S]*ship\(order\)" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by fixing the data.">
+    <p class="label">Exercise 1 · follow the path</p>
+    <p class="prompt">Fix the data. Leave the types alone.</p>
+<textarea class="code">
+type Address = { city: string; zip: string };
+type Customer = { name: string; address: Address };
+type Order = { id: number; customer: Customer };
+
+function ship(order: Order) {
+  console.log(order.customer.address.zip);
+}
+
+const order = {
+  id: 1,
+  customer: { name: "Ada", address: { city: "Cairo", zip: 11511 } },
+};
+ship(order);
+</textarea>
+    <div class="hint"><code>zip: "11511"</code>.</div>
+  </div>
+
+  <h2>2. Callbacks: the direction flips</h2>
+<pre><code>Type '(id: number) =&gt; void' is not assignable to type '(id: string) =&gt; void'.
+  Types of parameters 'id' and 'id' are incompatible.
+    Type 'string' is not assignable to type 'number'.</code></pre>
+  <p>The last line looks backwards, because it describes what will be <em>passed in</em>. The component is going to call your function with a <code>string</code>, and your function says it only takes a <code>number</code>.</p>
+
+  <div class="practice ts-editor" data-tsx data-require="id: string; onSelect: \(id: string\) =&gt; void" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, without changing RowProps.">
+    <p class="label">Exercise 2 · a mismatched callback</p>
+    <p class="prompt"><code>Row</code> is right: ids are strings here. Fix <code>Table</code>.</p>
+<textarea class="code">
+type RowProps = { id: string; onSelect: (id: string) =&gt; void };
+
+function Row({ id, onSelect }: RowProps) {
+  return &lt;button onClick={() =&gt; onSelect(id)}&gt;{id}&lt;/button&gt;;
+}
+
+export function Table() {
+  const open = (id: number) =&gt; console.log(id.toFixed(0));
+  return &lt;Row id="a1" onSelect={open} /&gt;;
+}
+</textarea>
+    <div class="hint"><code>const open = (id: string) =&gt; console.log(id);</code></div>
+  </div>
+
+  <h2>3. Two React classics</h2>
+  <table>
+    <tr><th>Error (shortened)</th><th>What happened</th><th>Fix</th></tr>
+    <tr><td><code>Type 'void' is not assignable to type 'MouseEventHandler…'</code></td><td><code>onClick={save(1)}</code> <em>calls</em> <code>save</code> while rendering</td><td><code>onClick={() =&gt; save(1)}</code></td></tr>
+    <tr><td><code>Type 'Promise&lt;void&gt;' is not assignable to type 'void | Destructor'</code></td><td><code>useEffect</code> got an async function, which returns a promise instead of nothing or a cleanup</td><td>Define an async function <em>inside</em> the effect and call it</td></tr>
+  </table>
+
+  <div class="practice ts-editor" data-tsx data-require="useEffect\(\(\) =&gt;[\s\S]*fetch\([\s\S]*setTime" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, still loading the time in an effect.">
+    <p class="label">Exercise 3 · the async effect</p>
+    <p class="prompt">The last line says what the effect returns and what it's allowed to return.</p>
+<textarea class="code">
+import { useEffect, useState } from "react";
+
+export function Clock() {
+  const [time, setTime] = useState("");
+
+  useEffect(async () =&gt; {
+    const response = await fetch("/api/time");
+    setTime(await response.text());
+  }, []);
+
+  return &lt;p&gt;{time}&lt;/p&gt;;
+}
+</textarea>
+    <div class="hint"><code>useEffect(() =&gt; { async function load() { … } load(); }, []);</code></div>
+  </div>
+
+  <h2>4. "No overload matches this call"</h2>
+  <p>An <strong>overload</strong> is one of several signatures for the same function.<span class="cite"><a href="#ref2">2</a></span> With <code>TS2769</code>, TypeScript tried each and lists why each one failed. Pick the overload you <em>meant</em>, go to its last line, and ignore the others.</p>
+
+  <div class="practice ts-editor" data-require="key(down|up)&quot;[\s\S]*e\.key" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, and still log e.key.">
+    <p class="label">Exercise 4 · stretch: a wall of text</p>
+    <p class="prompt">This should log the pressed key. Find the last line under <em>Overload 1</em>: which event does this listener really receive?</p>
+<textarea class="code">
+const button = document.querySelector("button");
+button?.addEventListener("click", (e: KeyboardEvent) =&gt; console.log(e.key));
+</textarea>
+    <div class="hint">A <code>"click"</code> gives a pointer event, which has no <code>key</code>. Listen for <code>"keydown"</code>.</div>
+  </div>
+
+  <h2>5. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 1</p>
+    <p class="prompt">Where is the concrete cause in a long error?</p>
+    <div class="options">
+      <button class="option">Always in the very first line</button>
+      <button class="option">Only inside the numeric error code</button>
+      <button class="option">Usually on the most indented line</button>
+      <button class="option">In the longest type it prints</button>
+    </div>
+    <div class="why">Every deeper line answers "why?", so the deepest is the most specific.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>onClick={save(1)}</code> gives <code>Type 'void' is not assignable…</code>. Why?</p>
+    <div class="options">
+      <button class="option">save runs now, returning nothing useful</button>
+      <button class="option">save needs a MouseEvent type argument</button>
+      <button class="option">onClick only accepts async handler functions</button>
+      <button class="option">void functions can't be event handlers</button>
+    </div>
+    <div class="why">You passed the <em>result</em> of calling <code>save</code>, which is <code>void</code>. Pass a function instead.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 3</p>
+    <p class="prompt">Why can't <code>useEffect</code> take an async function?</p>
+    <div class="options">
+      <button class="option">Effects are not allowed to fetch data</button>
+      <button class="option">Async functions have no type in React</button>
+      <button class="option">The dependency array must be async too</button>
+      <button class="option">It returns a promise, not a cleanup</button>
+    </div>
+    <div class="why">An effect may return nothing or a cleanup function.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Your turn, with real code.</strong> Save the next long error you hit at work. Find the useful line yourself, then paste it here (with anything private removed) and we'll compare.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/understanding-errors.html">TypeScript Handbook: <em>Understanding Errors</em></a>. It's short, so read all of it.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/error-index.html">error index</a>, with every error in this course. <strong>Next lesson:</strong> <a href="0010-data-from-outside.html">data from outside</a>, where TypeScript can't help unless you check.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/understanding-errors.html#error-elaborations">Understanding Errors → Error Elaborations</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#function-overloads">More on Functions → Function Overloads</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

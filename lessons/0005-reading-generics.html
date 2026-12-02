@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Generics</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0004-typing-react-components.html">← Lesson 4</a>
+    <span>Lesson 5</span>
+    <a href="0006-discriminated-unions.html">Lesson 6 →</a>
+    <a href="../reference/generics.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 5 · Reading library types · ~15 min</p>
+  <h1><code>&lt;T&gt;</code> is a blank. Fill it in and read on.</h1>
+  <p class="subtitle">Generic signatures look like line noise until you see they're templates. Reading one is substitution, nothing more.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll decode the hover you met last time, <code>Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code>, into plain English, and use the same three steps on other library signatures.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>Two from lesson 4, one from lesson 3. From memory.</p>
+
+  <div class="practice type-predict" data-tsx data-target="open">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>import { useState } from "react";
+
+export function Menu() {
+  const [open, setOpen] = useState(false);
+  return null;
+}</code></pre>
+    <div class="why">State can change, so <code>useState(false)</code> infers <code>boolean</code>, not the literal <code>false</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">After <code>useState(null)</code>, why does <code>setUser({ name: "Ada" })</code> fail?</p>
+    <div class="options">
+      <button class="option">State can never hold object values</button>
+      <button class="option">setUser must be called inside effects</button>
+      <button class="option">Inference saw only the null placeholder</button>
+      <button class="option">The User type was never imported</button>
+    </div>
+    <div class="why">The initial value was the only evidence, so the state type became <code>null</code>. <code>useState&lt;User | null&gt;(null)</code> supplies the rest.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="input" data-occurrence="4">
+    <p class="label">Warm-up 3 · predict <code>input</code> on the last line</p>
+<pre><code>function toList(input: string | string[]) {
+  if (typeof input === "string") {
+    return [input];
+  }
+  return input;
+}</code></pre>
+    <div class="why">The <code>string</code> case already returned, so only <code>string[]</code> is left.</div>
+  </div>
+
+  <h2>1. The problem generics solve</h2>
+  <p>Say you want the first item of <em>any</em> array. With <code>any[]</code>, the function works but the result is <code>any</code>: you put strings in, and TypeScript forgets that strings come out. A <strong>type parameter</strong> keeps the link between input and output.<span class="cite"><a href="#ref1">1</a></span></p>
+<pre><code>function first&lt;T&gt;(items: T[]): T | undefined {
+  return items[0];
+}</code></pre>
+  <p>Read it as: "for some type T, give me an array of T, and you get back a T or <code>undefined</code>." <code>T</code> is just a name, like a function parameter's name. The only difference is that it holds a <em>type</em>.<span class="cite"><a href="#ref2">2</a></span></p>
+  <table>
+    <tr><th>Call</th><th>T becomes</th><th>Result</th></tr>
+    <tr><td><code>first(["a", "b"])</code></td><td><code>string</code></td><td><code>string | undefined</code></td></tr>
+    <tr><td><code>first([1, 2])</code></td><td><code>number</code></td><td><code>number | undefined</code></td></tr>
+  </table>
+  <p>Usually you don't fill in T yourself: TypeScript infers it from the arguments.<span class="cite"><a href="#ref3">3</a></span> When the arguments don't say enough, you pass a <strong>type argument</strong>, as you did with <code>useState&lt;User | null&gt;(null)</code>.<span class="cite"><a href="#ref4">4</a></span></p>
+
+  <h2>2. The three-step read</h2>
+  <p class="model">1. <em>Find the blanks.</em> 2. <em>Work out what fills each one.</em> 3. <em>Substitute everywhere.</em></p>
+  <p>Here's the hover for <code>map</code> on a <code>number[]</code>, one of the scariest you see daily:</p>
+<pre><code>const flags = [1, 2, 3].map(n =&gt; n &gt; 1);
+
+map: &lt;U&gt;(callbackfn: (value: number, index: number, array: number[]) =&gt; U,
+         thisArg?: any) =&gt; U[]</code></pre>
+  <ol>
+    <li><strong>Blanks:</strong> one, <code>U</code>.</li>
+    <li><strong>What fills it:</strong> <code>U</code> is what the callback returns. <code>n &gt; 1</code> is a <code>boolean</code>.</li>
+    <li><strong>Substitute:</strong> the return type <code>U[]</code> becomes <code>boolean[]</code>.</li>
+  </ol>
+  <span class="sidenote">Skip what you don't use. Here you can ignore <code>index</code>, <code>array</code> and <code>thisArg</code> entirely.</span>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · click names to "hover"</p>
+    <p class="prompt">Click <code>map</code>, then <code>flags</code>. Change the callback to <code>n =&gt; String(n)</code> and click <code>flags</code> again.</p>
+<textarea class="code">
+function first<T>(items: T[]): T | undefined {
+  return items[0];
+}
+
+const result = first(["a", "b"]);
+const flags = [1, 2, 3].map(n => n > 1);
+</textarea>
+  </div>
+
+  <h2>3. Decode <code>Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code></h2>
+  <p>Types can have blanks too. These are React's own definitions:<span class="cite"><a href="#ref5">5</a></span></p>
+<pre><code>type SetStateAction&lt;S&gt; = S | ((prevState: S) =&gt; S);
+type Dispatch&lt;A&gt;       = (value: A) =&gt; void;</code></pre>
+  <p>Work from the inside out:</p>
+  <ol>
+    <li><code>SetStateAction&lt;string&gt;</code>: put <code>string</code> in for <code>S</code>. You get <code>string | ((prevState: string) =&gt; string)</code>, "a new string, or a function from the old string to a new one".</li>
+    <li><code>Dispatch&lt;…&gt;</code>: put that in for <code>A</code>. You get a function that takes one of those and returns nothing.</li>
+  </ol>
+  <p>In plain English, it's the two ways you already call a setter: <code>setQuery("ts")</code> and <code>setQuery(q =&gt; q + "!")</code>.</p>
+
+  <h2>4. <code>extends</code>: a blank with a requirement</h2>
+  <p><code>&lt;T extends { id: number }&gt;</code> means "T can be anything, <em>as long as</em> it has a numeric <code>id</code>". It's called a <strong>constraint</strong>.<span class="cite"><a href="#ref6">6</a></span> Extra properties are fine, and T remembers them.</p>
+
+  <h2>5. Predict by substitution</h2>
+
+  <div class="practice type-predict" data-target="result">
+    <p class="label">Predict 1</p>
+<pre><code>function wrap&lt;T&gt;(value: T): T[] {
+  return [value];
+}
+const result = wrap(42);</code></pre>
+    <div class="why"><code>T</code> is filled by the argument, so <code>T[]</code> becomes <code>number[]</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="handler">
+    <p class="label">Predict 2 · a type with a blank</p>
+<pre><code>type Field&lt;T&gt; = { value: T; onChange: (next: T) =&gt; void };
+
+function bind(field: Field&lt;number&gt;) {
+  const handler = field.onChange;
+}</code></pre>
+    <div class="why"><code>Field&lt;number&gt;</code> puts <code>number</code> in for every <code>T</code>, including inside <code>onChange</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-tsx data-target="setTags">
+    <p class="label">Predict 3 · as hover would show it</p>
+<pre><code>import { useState } from "react";
+
+export function TagList() {
+  const [tags, setTags] = useState&lt;string[]&gt;([]);
+  return null;
+}</code></pre>
+    <div class="why">Same pattern as <code>setQuery</code>, with <code>string[]</code> in the blank.</div>
+  </div>
+
+  <h2>6. Practice</h2>
+  <p>As before, <code>any</code>, <code>as</code> and <code>!</code> don't count.</p>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="last\s*<\s*\w+\s*>\s*\(\s*items\s*:" data-goal="Goal: make last generic, then fix the bug that shows up.">
+    <p class="label">Exercise 1 · uncover the hidden bug</p>
+    <p class="prompt">There are no errors here, yet this crashes at runtime. Replace <code>any</code> with a type parameter, and TypeScript will find the bug for you.</p>
+<textarea class="code">
+function last(items: any[]) {
+  return items[items.length - 1];
+}
+
+const winner = last(["Ada", "Grace"]);
+console.log(winner.join(", "));
+</textarea>
+    <div class="hint">Copy the shape of <code>first</code>: <code>function last&lt;T&gt;(items: T[])</code>. Then read the new error: what is <code>winner</code>, and does that type have <code>join</code>? Log <code>winner</code> itself, or call a string method.</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="T extends \{ id: number \}[\s\S]*findById\(" data-goal="Goal: zero errors. Fix the data, not the constraint.">
+    <p class="label">Exercise 2 · meet the constraint</p>
+    <p class="prompt">The second line of the error names what's missing. When it's fixed, click <code>tag</code>: T remembered <code>label</code> too.</p>
+<textarea class="code">
+function findById<T extends { id: number }>(items: T[], id: number): T | undefined {
+  return items.find(item => item.id === id);
+}
+
+const tags = [{ label: "ts" }, { label: "react" }];
+const tag = findById(tags, 1);
+</textarea>
+    <div class="hint">Each tag needs a numeric <code>id</code>, for example <code>{ id: 1, label: "ts" }</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-mode="fix" data-forbid="any|as|Function" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="setQuery=\{setQuery\}" data-goal="Goal: zero errors, by giving the setQuery prop its real type.">
+    <p class="label">Exercise 3 · passing a setter as a prop</p>
+    <p class="prompt">You'll do this at work. In <code>Page</code>, click <code>setQuery</code> to see its type, then use it in <code>FilterProps</code>.</p>
+<textarea class="code">
+import { useState, type Dispatch, type SetStateAction } from "react";
+
+type FilterProps = { query: string; setQuery: () => void };
+
+function Filter({ query, setQuery }: FilterProps) {
+  return <input value={query} onChange={e => setQuery(e.target.value)} />;
+}
+
+export function Page() {
+  const [query, setQuery] = useState("");
+  return <Filter query={query} setQuery={setQuery} />;
+}
+</textarea>
+    <div class="hint"><code>setQuery: Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code>. The simpler <code>(value: string) =&gt; void</code> works too. <code>Filter</code> only ever passes a string, and a real setter accepts that.</div>
+  </div>
+
+  <h2>7. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 1</p>
+    <p class="prompt"><code>function pair&lt;T&gt;(x: T): T[]</code>. What's the type of <code>pair("hi")</code>?</p>
+    <div class="options">
+      <button class="option"><code>T[]</code></button>
+      <button class="option"><code>string</code></button>
+      <button class="option"><code>any[]</code></button>
+      <button class="option"><code>string[]</code></button>
+    </div>
+    <div class="why">The argument fills <code>T</code> with <code>string</code>, and the return type is <code>T[]</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>setQuery</code> is <code>Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code>. Which call is an error?</p>
+    <div class="options">
+      <button class="option"><code>setQuery("ts")</code></button>
+      <button class="option"><code>setQuery(42)</code></button>
+      <button class="option"><code>setQuery(q =&gt; q + "!")</code></button>
+      <button class="option"><code>setQuery("")</code></button>
+    </div>
+    <div class="why">It accepts a string, or a function from string to string. <code>42</code> is neither.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 3</p>
+    <p class="prompt">What does <code>&lt;T extends { id: number }&gt;</code> tell you?</p>
+    <div class="options">
+      <button class="option">T must have a numeric id property</button>
+      <button class="option">T becomes a subclass of that object</button>
+      <button class="option">T gains an id property at runtime</button>
+      <button class="option">T can only contain that id property</button>
+    </div>
+    <div class="why">It's a minimum requirement. T may have more properties, and like every type, it's erased at runtime.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> Hover a library function at work that looks unreadable (<code>useReducer</code>, <code>useQuery</code>, a form hook) and paste the signature here. We'll run the three steps on it together.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#generic-functions">TypeScript Handbook: <em>More on Functions → Generic Functions</em></a>. Read through "Specifying Type Arguments".</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/generics.html">generics cheat sheet</a>. <strong>Next lesson:</strong> <a href="0006-discriminated-unions.html">discriminated unions</a>, for modelling loading / error / success state so that impossible combinations don't compile.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#generic-functions">More on Functions → Generic Functions</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html#hello-world-of-generics">Generics → Hello World of Generics</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#inference">More on Functions → Inference</a>.</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#specifying-type-arguments">More on Functions → Specifying Type Arguments</a>.</li>
+      <li id="ref5"><a href="https://cdn.jsdelivr.net/npm/@types/react@19.2.18/index.d.ts">@types/react 19.2.18, index.d.ts</a> (the file your editor reads; search for <code>SetStateAction</code>).</li>
+      <li id="ref6">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#constraints">More on Functions → Constraints</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

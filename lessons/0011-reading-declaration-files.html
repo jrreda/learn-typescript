@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Declaration Files</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0010-data-from-outside.html">← Lesson 10</a>
+    <span>Lesson 11</span>
+    <a href="0012-review-and-final-challenge.html">Lesson 12 →</a>
+    <a href="../reference/declaration-files.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 11 · Reading library types · ~15 min</p>
+  <h1>Open the <code>.d.ts</code> without fear</h1>
+  <p class="subtitle">A declaration file is documentation that can't be out of date with your editor. Here's how to read one.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll open a library's types, find the part you need, and use an unfamiliar API from its declarations alone.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>One each from lessons 10, 7 and 9.</p>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Warm-up 1</p>
+    <p class="prompt">What tells the caller that a passing check means <code>User</code>?</p>
+    <div class="options">
+      <button class="option">The return type <code>value is User</code></button>
+      <button class="option">The parameter type <code>value: User</code></button>
+      <button class="option">A final line <code>as User</code></button>
+      <button class="option">A function name starting <code>isUser</code></button>
+    </div>
+    <div class="why">A type predicate. The name and the checks mean nothing to the type checker without it.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="chosen">
+    <p class="label">Warm-up 2 · predict</p>
+<pre><code>const fees = { card: 2, cash: 0 };
+declare const method: keyof typeof fees;
+
+const chosen = method;</code></pre>
+    <div class="why"><code>typeof fees</code> is the object's type, and <code>keyof</code> collects its property names.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Warm-up 3</p>
+    <p class="prompt"><code>TS2769</code> lists three overloads and why each failed. What do you read?</p>
+    <div class="options">
+      <button class="option">The first line of every overload</button>
+      <button class="option">The intended overload's most indented line</button>
+      <button class="option">Only the final overload it lists</button>
+      <button class="option">Nothing; overload errors can't be decoded</button>
+    </div>
+    <div class="why">Pick the one you meant, and go to its most indented line.</div>
+  </div>
+
+  <h2>1. What a <code>.d.ts</code> file is</h2>
+  <p>A <code>.d.ts</code> file holds only type information. It produces no JavaScript, and exists only for checking.<span class="cite"><a href="#ref1">1</a></span> It's what your editor reads when you hover a library function. Some libraries ship their own, and for others it comes from a separate <code>@types/…</code> package, as with React.<span class="cite"><a href="#ref2">2</a></span></p>
+  <p>To open one in VS Code, Cmd-click a function, or choose <em>Go to Definition</em>. Then read in this order:</p>
+  <p class="model"><em>Name</em> → <em>parameters you pass</em> → <em>return type</em>. Skip the rest.</p>
+  <table>
+    <tr><th>You see</th><th>It means</th></tr>
+    <tr><td><code>declare function f(…): T;</code></td><td>This exists somewhere in JavaScript. Here's its type.</td></tr>
+    <tr><td><code>options?: Options</code></td><td>You may leave it out</td></tr>
+    <tr><td><code>...args: Args</code></td><td>Any number of arguments, collected</td></tr>
+    <tr><td><code>&lt;Data, Err = Error&gt;</code></td><td>A type parameter with a default, so you can skip it<span class="cite"><a href="#ref3">3</a></span></td></tr>
+    <tr><td>Same function name several times</td><td>Overloads. TypeScript uses the first that fits<span class="cite"><a href="#ref4">4</a></span></td></tr>
+    <tr><td><code>export type …</code></td><td>A type you can import</td></tr>
+  </table>
+
+  <h2>2. Predict from declarations</h2>
+  <p>No implementations here, just like a real <code>.d.ts</code>.</p>
+
+  <div class="practice type-predict" data-target="card">
+    <p class="label">Predict 1 · overloads</p>
+<pre><code>declare function query(selector: "input"): HTMLInputElement | null;
+declare function query(selector: string): Element | null;
+
+const card = query(".card");</code></pre>
+    <div class="why"><code>".card"</code> doesn't fit the first overload, so TypeScript uses the second.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="problem">
+    <p class="label">Predict 2 · a default fills the blank</p>
+<pre><code>type QueryResult&lt;Data, Err = Error&gt; = {
+  data: Data | undefined;
+  error: Err | null;
+};
+declare function useQuery&lt;Data&gt;(key: string): QueryResult&lt;Data&gt;;
+
+const result = useQuery&lt;string[]&gt;("tags");
+const problem = result.error;</code></pre>
+    <div class="why">You filled <code>Data</code>. <code>Err</code> fell back to its default, <code>Error</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="save">
+    <p class="label">Predict 3 · a wrapper</p>
+<pre><code>declare function debounce&lt;Args extends unknown[]&gt;(
+  fn: (...args: Args) =&gt; void,
+  ms?: number,
+): (...args: Args) =&gt; void;
+
+const save = debounce((text: string, draft: boolean) =&gt; console.log(text, draft));</code></pre>
+    <div class="why"><code>Args</code> captures your function's whole parameter list, and the result takes the same one. Ignore <code>ms</code>: it's optional.</div>
+  </div>
+
+  <h2>3. Practice</h2>
+  <p><code>any</code>, <code>as</code> and <code>!</code> don't count.</p>
+
+  <div class="practice ts-editor" data-require="declare function makeDate\(timestamp: number\): Date;\s*declare function makeDate\(year: number, month: number, day: number\): Date;" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by fixing the call.">
+    <p class="label">Exercise 1 · TS2575</p>
+    <p class="prompt">Read the two overloads and fix the call.</p>
+<textarea class="code">
+declare function makeDate(timestamp: number): Date;
+declare function makeDate(year: number, month: number, day: number): Date;
+
+const birthday = makeDate(1990, 5);
+</textarea>
+    <div class="hint">Pass one number or three, for example <code>makeDate(1990, 5, 17)</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-require="slugify\(\s*text\s*:\s*string\s*,\s*options\?\s*:[\s\S]*\)\s*:\s*string\s*;" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, with text, optional options and the return type declared.">
+    <p class="label">Exercise 2 · write the declaration</p>
+    <p class="prompt"><code>slugify</code> is an untyped JavaScript function. Look at the first two calls to work out its type, and declare it. Then the last call becomes a real error, so fix that too.</p>
+<textarea class="code">
+declare function slugify(text, options);
+
+const short: string = slugify("Hello World");
+const long: string = slugify("Hello World", { lower: true, separator: "-" });
+slugify(42);
+</textarea>
+    <div class="hint"><code>declare function slugify(text: string, options?: { lower?: boolean; separator?: string }): string;</code> Then call <code>slugify("42")</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-require="key: string\[\];[\s\S]*data: Data \| undefined|data: Data \| undefined[\s\S]*key: string\[\];[\s\S]*type Tag = \{ id: number; label: string \}" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by fixing only the component.">
+    <p class="label">Exercise 3 · stretch: use a library from its types</p>
+    <p class="prompt">The top half is the library, so leave it alone. The component has four mistakes. Everything you need is in the declarations.</p>
+<textarea class="code">
+type QueryResult&lt;Data, Err = Error&gt; = { data: Data | undefined; error: Err | null };
+declare function useRemote&lt;Data&gt;(options: {
+  key: string[];
+  load: () =&gt; Promise&lt;Data&gt;;
+}): QueryResult&lt;Data&gt;;
+
+type Tag = { id: number; label: string };
+declare function fetchTags(): Promise&lt;Tag[]&gt;;
+
+export function Tags() {
+  const { data, error } = useRemote({ key: "tags", load: fetchTags });
+  if (error) return &lt;p&gt;{error}&lt;/p&gt;;
+  return &lt;ul&gt;{data.map(tag =&gt; &lt;li key={tag.id}&gt;{tag.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+</textarea>
+    <div class="hint"><code>key</code> is a <code>string[]</code>. <code>error</code> is an <code>Error</code>, so show <code>error.message</code>. <code>data</code> may be <code>undefined</code>, so return early. And a <code>Tag</code> has a <code>label</code>.</div>
+  </div>
+
+  <h2>4. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 1</p>
+    <p class="prompt">What does a <code>.d.ts</code> file add to your app at runtime?</p>
+    <div class="options">
+      <button class="option">A validator for every exported function</button>
+      <button class="option">Nothing; it only contains type information</button>
+      <button class="option">A wrapper around each library call</button>
+      <button class="option">The library's code with types inlined</button>
+    </div>
+    <div class="why">It's for the type checker only.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>&lt;Data, Err = Error&gt;</code>: what does <code>= Error</code> mean?</p>
+    <div class="options">
+      <button class="option">Err must be a subclass of Error</button>
+      <button class="option">Err is assigned an Error at runtime</button>
+      <button class="option">The function may throw an Error sometimes</button>
+      <button class="option">Err is Error unless you choose otherwise</button>
+    </div>
+    <div class="why">It's a default, so you can leave that type argument out.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 3</p>
+    <p class="prompt">When several overloads could fit a call, which one is used?</p>
+    <div class="options">
+      <button class="option">The first one that fits it</button>
+      <button class="option">The last one in the file</button>
+      <button class="option">The one with the fewest parameters</button>
+      <button class="option">A union of all of them</button>
+    </div>
+    <div class="why">That's why libraries list specific overloads before general ones.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Your turn, with real code.</strong> Cmd-click a function from a library you use every week. Paste its declaration, and tell me what you think it says.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/type-declarations.html">TypeScript Handbook: <em>Type Declarations</em></a>. It's short, so read all of it.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/declaration-files.html">declaration files cheat sheet</a>. <strong>Next lesson:</strong> the last one, <a href="0012-review-and-final-challenge.html">reviewing types, and the final challenge</a>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/type-declarations.html#dts-files">Type Declarations → .d.ts files</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/type-declarations.html#definitelytyped--types">Type Declarations → DefinitelyTyped / @types</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html#generic-parameter-defaults">Generics → Generic Parameter Defaults</a>.</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html#ordering">Do's and Don'ts → Ordering</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

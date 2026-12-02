@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading Inferred Types</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0001-what-typescript-actually-is.html">← Lesson 1</a>
+    <span>Lesson 2</span>
+    <a href="0003-unions-and-narrowing.html">Lesson 3 →</a>
+    <a href="../reference/inference.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 2 · Reading types · ~12 min</p>
+  <h1>Every value already has a type. Learn to see it.</h1>
+  <p class="subtitle">You don't write most types. TypeScript works them out, and almost every confusing error starts with a type you didn't know it had picked.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll predict the type TypeScript gives a value <em>before</em> hovering it. You'll know the one place it can't guess (function parameters), and you'll fix the classic <code>Argument of type 'string' is not assignable…</code> error without <code>as</code>.
+  </div>
+
+  <h2>0. Warm-up from lesson 1</h2>
+  <p>From memory, no peeking. Retrieving it now is what moves it into long-term memory.</p>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Warm-up 1</p>
+    <p class="prompt">A teammate "fixes" a crash by changing <code>user.Name</code> to <code>(user as any).Name</code>. Does the crash go away?</p>
+    <div class="options">
+      <button class="option">Yes, as converts user at runtime</button>
+      <button class="option">Yes, any adds the missing property</button>
+      <button class="option">No, as throws a new error</button>
+      <button class="option">No, the same JavaScript still runs</button>
+    </div>
+    <div class="why"><code>as</code> and <code>any</code> are erased. The emitted JavaScript is still <code>user.Name</code>, which is still <code>undefined</code>. The squiggle is gone but the bug isn't.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">Which line produces <em>no JavaScript at all</em>?</p>
+    <div class="options">
+      <button class="option"><code>const total = 0;</code></button>
+      <button class="option"><code>function total() {}</code></button>
+      <button class="option"><code>type Total = number;</code></button>
+      <button class="option"><code>total(cart);</code></button>
+    </div>
+    <div class="why">A <code>type</code> declaration exists only for the type checker, so it's erased completely.</div>
+  </div>
+
+  <h2>1. Inference: TypeScript reads your values</h2>
+  <p>Write <code>let title = "Inbox"</code> and TypeScript gives <code>title</code> the type <code>string</code>, taken from the value. This is <strong>inference</strong>, and it's why most code has very few annotations. The handbook advises writing fewer annotations than you'd think.<span class="cite"><a href="#ref1">1</a></span></p>
+  <p>The habit that unlocks everything else is to <strong>hover before you guess</strong>. In VS Code, hovering any name shows its type. The editor below does the same when you <em>click a name</em>.</p>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · click names to "hover"</p>
+    <p class="prompt">Click <code>title</code>, <code>count</code>, <code>user</code>, <code>double</code>, <code>p</code> and <code>labels</code>. You didn't annotate any of them.</p>
+<textarea class="code">
+let title = "Inbox";
+let count = 3;
+const user = { name: "Ada", admin: false };
+
+function double(n: number) {
+  return n * 2;
+}
+
+const prices = [12, 8, 30];
+const labels = prices.map(p => "$" + p.toFixed(2));
+</textarea>
+  </div>
+  <p>Notice two things. <code>double</code> got its <em>return</em> type (<code>number</code>) from the <code>return</code> statement.<span class="cite"><a href="#ref2">2</a></span> And <code>p</code> is a <code>number</code> even though nothing says so, because <code>map</code> on a <code>number[]</code> tells TypeScript what it will pass in. That's called <strong>contextual typing</strong>.<span class="cite"><a href="#ref3">3</a></span> In React, it's why <code>onClick={e =&gt; …}</code> already knows what <code>e</code> is.</p>
+
+  <h2>2. The surprise: <code>let</code> vs <code>const</code></h2>
+  <p>A <code>let</code> can be reassigned, so TypeScript gives it the general type <code>string</code>. A <code>const</code> can never change, so TypeScript keeps the <em>exact value</em> as its type. That's a <strong>literal type</strong>.<span class="cite"><a href="#ref4">4</a></span></p>
+<pre><code>let   mode = "dark";   // mode: string
+const theme = "dark";  // theme: "dark"   ← a type with exactly one possible value</code></pre>
+  <p>But object <em>properties</em> can be reassigned even inside a <code>const</code> object, so they get the general type: <code>const user = { admin: false }</code> gives <code>admin: boolean</code>, not <code>false</code>.<span class="cite"><a href="#ref5">5</a></span></p>
+
+  <h2>3. Predict, then check</h2>
+  <p>Type what you think TypeScript infers. The real compiler grades you. Write types the way hover shows them, for example <code>string</code>, <code>number[]</code>, <code>"dark"</code>, or <code>{ name: string; age: number }</code>.</p>
+
+  <div class="practice type-predict" data-target="status">
+    <p class="label">Predict 1</p>
+<pre><code>let status = "loading";</code></pre>
+    <div class="why"><code>let</code> can be reassigned to any other string, so the type widens to <code>string</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="status">
+    <p class="label">Predict 2</p>
+<pre><code>const status = "loading";</code></pre>
+    <div class="why"><code>const</code> can't change, so TypeScript keeps the literal type <code>"loading"</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="tags">
+    <p class="label">Predict 3</p>
+<pre><code>const tags = ["react", "ts"];</code></pre>
+    <div class="why">The array is a <code>const</code>, but its <em>contents</em> can change (<code>tags.push("css")</code>), so the elements widen to <code>string</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="item">
+    <p class="label">Predict 4</p>
+<pre><code>const item = { title: "Mug", price: 12, inStock: true };</code></pre>
+    <div class="why">Properties can be reassigned, so each one widens: <code>string</code>, <code>number</code>, <code>boolean</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="t" data-occurrence="1">
+    <p class="label">Predict 5 · contextual typing</p>
+<pre><code>const tags = ["react", "ts"];
+const upper = tags.map(t => t.toUpperCase());</code></pre>
+    <div class="why"><code>map</code> on a <code>string[]</code> passes each element in, so <code>t</code> is a <code>string</code>. You wrote no annotation, but the context supplied one.</div>
+  </div>
+
+  <h2>4. Where inference stops: parameters</h2>
+  <p>A standalone function's parameters have no context. TypeScript can't know what callers will pass in, so it falls back to <code>any</code>. Under <code>strict</code> (which almost every React codebase uses), that's an error: <code>noImplicitAny</code>.<span class="cite"><a href="#ref6">6</a></span></p>
+  <p class="model">The rule: <em>annotate function parameters</em> (and component props). <em>Let inference do the rest.</em></p>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-require="item\s*:\s*CartItem" data-goal="Goal: zero errors, with item typed as a CartItem.">
+    <p class="label">Exercise 1 · TS7006</p>
+    <p class="prompt">You'll see this error constantly. Give the parameter the type it's obviously meant to have.</p>
+<textarea class="code">
+type CartItem = { title: string; price: number };
+
+function formatPrice(item) {
+  return item.title + ": $" + item.price.toFixed(2);
+}
+</textarea>
+    <div class="hint">Parameters are annotated like variables: <code>(item: SomeType)</code>. Which type in this file describes a cart item?</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-goal="Goal: zero errors, without as. Change how next is declared.">
+    <p class="label">Exercise 2 · the let trap</p>
+    <p class="prompt"><code>Status</code> means "one of these three exact strings". Read the error, click <code>next</code> to see its type, then fix it in <em>two different ways</em>: one changes a keyword, the other adds an annotation.</p>
+<textarea class="code">
+type Status = "idle" | "loading" | "done";
+
+function setStatus(s: Status) {
+  console.log("status is now", s);
+}
+
+let next = "done";
+setStatus(next);
+</textarea>
+    <div class="hint"><code>let</code> widened <code>next</code> to <code>string</code>, and not every string is a <code>Status</code>. Fix 1: make it a <code>const</code> so it keeps the literal type <code>"done"</code>. Fix 2: keep <code>let</code> but annotate it, <code>let next: Status = "done"</code>, so TypeScript knows which strings it may hold.</div>
+  </div>
+  <span class="sidenote">The handbook shows this same error with a <code>"GET" | "POST"</code> example and fixes it with <code>as const</code>.<span class="cite"><a href="#ref5">5</a></span> That works too, but the two fixes here don't need any assertion syntax.</span>
+
+  <h2>5. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 1</p>
+    <p class="prompt">Where do you <em>need</em> to write a type, because inference can't help?</p>
+    <div class="options">
+      <button class="option">Parameters of functions you declare</button>
+      <button class="option">Every variable declared with let</button>
+      <button class="option">Return values of every function</button>
+      <button class="option">Callbacks passed to array methods</button>
+    </div>
+    <div class="why">Variables and return types are inferred from values. Callbacks get contextual types. A standalone function's parameters have nothing to infer from.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>items</code> is a <code>CartItem[]</code>. Why does <code>items.map(item =&gt; item.price)</code> need no annotation on <code>item</code>?</p>
+    <div class="options">
+      <button class="option">Arrow function parameters are always any</button>
+      <button class="option">TypeScript skips checking inside array callbacks</button>
+      <button class="option">map's context tells TypeScript its type</button>
+      <button class="option">The price property makes it optional</button>
+    </div>
+    <div class="why">That's contextual typing. <code>map</code> on a <code>CartItem[]</code> declares that it passes each <code>CartItem</code> to your callback.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 3</p>
+    <p class="prompt"><code>let mode = "dark"; setTheme(mode);</code> errors, where <code>setTheme</code> wants <code>"light" | "dark"</code>. Why?</p>
+    <div class="options">
+      <button class="option">dark is misspelled in the call</button>
+      <button class="option">let variables cannot be passed along</button>
+      <button class="option">setTheme needs a const parameter type</button>
+      <button class="option">let widens mode to plain string</button>
+    </div>
+    <div class="why"><code>let</code> gives <code>mode</code> the type <code>string</code>, and not every string is <code>"light" | "dark"</code>. Use <code>const</code>, or annotate the <code>let</code>.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> Try this at work: hover three things in a file you're working on and paste anything surprising here. Odd hover results like <code>any</code>, <code>never</code>, or a huge object type make great next lessons.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-annotations-on-variables">TypeScript Handbook: <em>Everyday Types</em></a>. Read "Type Annotations on Variables" through "Anonymous Functions", then jump to "Literal Types" and "Literal Inference".</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/inference.html">inference cheat sheet</a>. <strong>Next lesson:</strong> <a href="0003-unions-and-narrowing.html">union types</a> (<code>A | B</code>), how to read them, and how TypeScript narrows them with <code>if</code>. It's the key to most errors that end in <code>| undefined</code>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-annotations-on-variables">Everyday Types → Type Annotations on Variables</a>; <a href="https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html#types-by-inference">TypeScript for JavaScript Programmers → Types by Inference</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#return-type-annotations">Everyday Types → Return Type Annotations</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#anonymous-functions">Everyday Types → Anonymous Functions</a> (contextual typing).</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types">Everyday Types → Literal Types</a>.</li>
+      <li id="ref5">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-inference">Everyday Types → Literal Inference</a>.</li>
+      <li id="ref6">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#noimplicitany">The Basics → noImplicitAny</a> (enabled by <code>strict</code>); <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#noimplicitany">Everyday Types → noImplicitAny</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

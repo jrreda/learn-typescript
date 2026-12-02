@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unions and Narrowing</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="inference.html">Inference</a><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Unions and narrowing</h1>
+  <p class="subtitle">"Possibly undefined" is a reminder to check, not something to silence.</p>
+
+  <p class="model">On a union, only what's valid for <em>every member</em> is allowed. <em>Narrow</em> with a plain JS check first.</p>
+
+  <h2>Where unions come from</h2>
+  <table>
+    <tr><th>Source</th><th>Type</th></tr>
+    <tr><td><code>arr.find(…)</code></td><td><code>T | undefined</code></td></tr>
+    <tr><td><code>document.getElementById(…)</code></td><td><code>HTMLElement | null</code></td></tr>
+    <tr><td>Optional prop <code>title?: string</code></td><td><code>string | undefined</code></td></tr>
+    <tr><td>React <code>ref.current</code></td><td><code>… | null</code> until mounted</td></tr>
+    <tr><td>You: <code>type Status = "idle" | "done"</code></td><td>One of those literals</td></tr>
+  </table>
+
+  <h2>Type guards that narrow</h2>
+  <table>
+    <tr><th>Check</th><th>Removes</th><th>Watch out</th></tr>
+    <tr><td><code>typeof x === "string"</code></td><td>Non-strings</td><td><code>typeof null === "object"</code></td></tr>
+    <tr><td><code>if (x)</code></td><td><code>null</code>, <code>undefined</code></td><td>Also drops <code>""</code>, <code>0</code>, <code>NaN</code></td></tr>
+    <tr><td><code>x !== undefined</code></td><td><code>undefined</code></td><td></td></tr>
+    <tr><td><code>x != null</code></td><td><code>null</code> <em>and</em> <code>undefined</code></td><td>The one useful <code>!=</code></td></tr>
+    <tr><td><code>if (!x) return …;</code></td><td>Missing case, rest of function</td><td>Control flow analysis</td></tr>
+    <tr><td><code>x?.y ?? fallback</code></td><td>Handles missing in one expression</td><td>Plain JS</td></tr>
+  </table>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Means</th><th>Fix</th></tr>
+    <tr><td><code>TS18048</code> 'x' is possibly 'undefined'</td><td>Union includes <code>undefined</code></td><td>Early return, <code>if</code>, <code>?.</code> / <code>??</code>, default value</td></tr>
+    <tr><td><code>TS18047</code> 'x' is possibly 'null'</td><td>Union includes <code>null</code></td><td>Same</td></tr>
+    <tr><td><code>TS2339</code> … does not exist on type 'string | number'</td><td>Not valid for every member; 2nd line names the culprit</td><td><code>typeof</code> narrowing</td></tr>
+  </table>
+
+  <h2>Escape hatches (avoid)</h2>
+  <p><code>x!</code> (non-null assertion), <code>as</code>, <code>any</code>: all erased, none checks anything at runtime.</p>
+
+  <p class="next">From <a href="../lessons/0003-unions-and-narrowing.html">Lesson 3</a>. Sources: <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">Handbook → Narrowing</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types">Everyday Types → Union Types</a>.</p>
+</main>
+</body>
+</html>

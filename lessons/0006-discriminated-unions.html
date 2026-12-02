@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discriminated Unions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0005-reading-generics.html">← Lesson 5</a>
+    <span>Lesson 6</span>
+    <a href="0007-derived-types.html">Lesson 7 →</a>
+    <a href="../reference/discriminated-unions.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 6 · Modelling state · ~15 min</p>
+  <h1>Make impossible states impossible</h1>
+  <p class="subtitle">Stop juggling <code>loading</code>, <code>error?</code> and <code>data?</code>. Describe each situation once, and let narrowing do the rest.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll model loading / error / success as one type, narrow it by checking a single field, and make TypeScript tell you when you forget a case.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>One each from lessons 5, 4 and 3.</p>
+
+  <div class="practice type-predict" data-target="inside">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>type Box&lt;T&gt; = { content: T };
+
+function open(box: Box&lt;string[]&gt;) {
+  const inside = box.content;
+}</code></pre>
+    <div class="why">Put <code>string[]</code> in for <code>T</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">An error mentions the type <code>never</code>. What does that usually mean?</p>
+    <div class="options">
+      <button class="option">The function is missing a return</button>
+      <button class="option">Narrowing already removed every possible type</button>
+      <button class="option">A value was typed as any</button>
+      <button class="option">The variable was never actually used</button>
+    </div>
+    <div class="why"><code>never</code> is what's left when nothing is left. You saw it after <code>useState(null)</code>, and today you'll use it on purpose.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="el">
+    <p class="label">Warm-up 3 · predict</p>
+<pre><code>const el = document.querySelector("p");</code></pre>
+    <div class="why">The lookup can fail, so the type includes <code>null</code>.</div>
+  </div>
+
+  <h2>1. The problem: fields that don't agree</h2>
+  <p>This is the usual shape for async data in React:</p>
+<pre><code>type ViewProps = {
+  loading: boolean;
+  error?: string;
+  items?: string[];
+};</code></pre>
+  <p>It allows nonsense, like <code>loading: true</code> <em>with</em> an error, or not loading with neither error nor items. And since every field is optional, you end up with <code>possibly undefined</code> errors even when you know the data is there. The handbook starts from the same problem, with shapes.<span class="cite"><a href="#ref1">1</a></span></p>
+
+  <h2>2. The fix: one union member per situation</h2>
+<pre><code>type User = { name: string };
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "error"; message: string };</code></pre>
+  <p>Each member lists only the fields that exist in that situation. They share one property, <code>status</code>, with a different literal type in each. That makes it a <strong>discriminated union</strong>, and <code>status</code> is its <strong>discriminant</strong>.<span class="cite"><a href="#ref1">1</a></span> React's docs use the same pattern for request state.<span class="cite"><a href="#ref2">2</a></span></p>
+  <p class="model">Check the discriminant, and <em>TypeScript knows which fields exist</em>.</p>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · click names to "hover"</p>
+    <p class="prompt">Click each <code>state</code>. Then add <code>message: "Boom"</code> to the <code>bad</code> object and read the error.</p>
+<textarea class="code">
+type User = { name: string };
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "error"; message: string };
+
+function view(state: LoadState) {
+  if (state.status === "success") {
+    return state.user.name;
+  }
+  return state.status;
+}
+
+const bad: LoadState = { status: "loading" };
+</textarea>
+  </div>
+
+  <h2>3. Make forgetting an error</h2>
+  <p>When every member has been handled, what's left is <code>never</code>, and nothing else can be assigned to <code>never</code>.<span class="cite"><a href="#ref3">3</a></span> So this <code>default</code> compiles only while every case is covered:</p>
+<pre><code>default: {
+  const missing: never = state;   // error as soon as a member is unhandled
+  return missing;
+}</code></pre>
+  <p>Add a fifth status next month, and every <code>switch</code> with this check lights up. The handbook calls it <strong>exhaustiveness checking</strong>.<span class="cite"><a href="#ref4">4</a></span></p>
+
+  <h2>4. Predict</h2>
+
+  <div class="practice type-predict" data-target="rest">
+    <p class="label">Predict 1 · after the early return</p>
+<pre><code>type Shape =
+  | { kind: "circle"; r: number }
+  | { kind: "square"; side: number };
+
+function area(shape: Shape) {
+  if (shape.kind === "circle") return Math.PI * shape.r ** 2;
+  const rest = shape;
+  return rest.side ** 2;
+}</code></pre>
+    <div class="why">The circle already returned, so only the square member is left.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="rest">
+    <p class="label">Predict 2 · every case handled</p>
+<pre><code>function size(x: string | number) {
+  if (typeof x === "string") return x.length;
+  if (typeof x === "number") return x;
+  const rest = x;
+  return rest;
+}</code></pre>
+    <div class="why">Both members are handled, so nothing is left.</div>
+  </div>
+
+  <h2>5. Practice</h2>
+  <p><code>any</code>, <code>as</code> and <code>!</code> don't count.</p>
+
+  <div class="practice ts-editor" data-require="state\.status|switch" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by checking status.">
+    <p class="label">Exercise 1 · narrow by status</p>
+    <p class="prompt">Return the greeting on success, and any other text otherwise. The error's second line shows a member without <code>user</code>.</p>
+<textarea class="code">
+type User = { name: string };
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "error"; message: string };
+
+function view(state: LoadState): string {
+  return "Hello " + state.user.name;
+}
+</textarea>
+    <div class="hint"><code>if (state.status !== "success") return "…";</code> before the last line.</div>
+  </div>
+
+  <div class="practice ts-editor" data-require=":\s*never\s*=" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, with the never check still there.">
+    <p class="label">Exercise 2 · the missing case</p>
+    <p class="prompt">Don't touch the <code>never</code> check. Read which member it names, and handle it.</p>
+<textarea class="code">
+type User = { name: string };
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "error"; message: string };
+
+function label(state: LoadState): string {
+  switch (state.status) {
+    case "idle":    return "Ready";
+    case "loading": return "Loading";
+    case "success": return state.user.name;
+    default: {
+      const missing: never = state;
+      return missing;
+    }
+  }
+}
+</textarea>
+    <div class="hint">Add <code>case "error": return state.message;</code> above <code>default</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-require="^(?=[\s\S]*status:\s*&quot;success&quot;)(?=[\s\S]*items:\s*string\[\])" data-mode="fix" data-forbid="any|as" data-forbid-pattern="\?:|\?\.|[\w)\]]!(?!=)" data-forbid-label="optional fields, ?. and !" data-goal="Goal: zero errors, a status union, and no optional fields.">
+    <p class="label">Exercise 3 · stretch: remodel the props</p>
+    <p class="prompt">Rewrite <code>ViewProps</code> as a discriminated union on <code>status</code>, with members <code>"loading"</code>, <code>"error"</code> and <code>"success"</code>, then update <code>List</code>. No optional fields allowed.</p>
+<textarea class="code">
+type ViewProps = {
+  loading: boolean;
+  error?: string;
+  items?: string[];
+};
+
+export function List({ loading, error, items }: ViewProps) {
+  if (loading) return &lt;p&gt;Loading&lt;/p&gt;;
+  if (error) return &lt;p&gt;{error}&lt;/p&gt;;
+  return &lt;ul&gt;{items.map(item =&gt; &lt;li key={item}&gt;{item}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+</textarea>
+    <div class="hint">Three members: <code>{ status: "loading" }</code>, <code>{ status: "error"; error: string }</code> and <code>{ status: "success"; items: string[] }</code>. Take <code>props</code> whole, check <code>props.status</code>, then read <code>props.error</code> or <code>props.items</code>.</div>
+  </div>
+
+  <h2>6. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 1</p>
+    <p class="prompt">What makes a union <em>discriminated</em>?</p>
+    <div class="options">
+      <button class="option">Every member having exactly the same keys</button>
+      <button class="option">A shared property with literal types inside</button>
+      <button class="option">A runtime tag that TypeScript adds automatically</button>
+      <button class="option">An interface with many optional properties declared</button>
+    </div>
+    <div class="why">One common property whose literal type tells the members apart.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 2</p>
+    <p class="prompt">Is <code>{ status: "loading", message: "x" }</code> a valid <code>LoadState</code>?</p>
+    <div class="options">
+      <button class="option">No; the loading member lacks message</button>
+      <button class="option">Yes; extra properties are always allowed</button>
+      <button class="option">Yes; message belongs to another member</button>
+      <button class="option">No; unions always need explicit casts</button>
+    </div>
+    <div class="why">The discriminant picks the member, and the loading member has no <code>message</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 3</p>
+    <p class="prompt">You add <code>{ status: "empty" }</code> to <code>LoadState</code>. Where does TypeScript complain?</p>
+    <div class="options">
+      <button class="option">Nowhere until the new state actually renders</button>
+      <button class="option">Only in files that import empty directly</button>
+      <button class="option">At every place that reads status anywhere</button>
+      <button class="option">In every switch with a never check</button>
+    </div>
+    <div class="why">The new member reaches <code>default</code>, where it isn't assignable to <code>never</code>.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> Find a component at work with <code>isLoading</code>, <code>error</code> and <code>data</code> as separate fields. Paste its types, and we'll see whether a discriminated union fits.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions">TypeScript Handbook: <em>Narrowing → Discriminated unions</em></a>. Read to the end of the page.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/discriminated-unions.html">discriminated unions cheat sheet</a>. <strong>Next lesson:</strong> <a href="0007-derived-types.html">types made from other types</a>: <code>keyof</code>, <code>Partial</code>, <code>Pick</code> and friends.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions">Narrowing → Discriminated unions</a>.</li>
+      <li id="ref2">react.dev, <a href="https://react.dev/learn/typescript#typing-usestate">Using TypeScript → useState</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-never-type">Narrowing → The never type</a>.</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking">Narrowing → Exhaustiveness checking</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

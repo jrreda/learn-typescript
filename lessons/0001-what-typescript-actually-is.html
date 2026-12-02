@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What TypeScript Is</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <span>Lesson 1</span>
+    <a href="0002-reading-what-typescript-thinks.html">Lesson 2 →</a>
+    <a href="../reference/mental-model.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 1 · The big picture · ~10 min</p>
+  <h1>TypeScript is JavaScript plus a checker that disappears</h1>
+  <p class="subtitle">Get the mental model right first, and the red squiggles in your codebase stop feeling random.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll be able to look at any TypeScript and split it into <em>the JavaScript that runs</em> and <em>the types that vanish</em>. You'll also read a compiler error as a report from a checker, not a crash.
+  </div>
+
+  <h2>1. The whole idea in one sentence</h2>
+  <p class="model">TypeScript is your JavaScript, <em>read by a type checker before it runs</em>, with the types then <em>erased</em>.</p>
+  <p>That's it. There is no TypeScript runtime. The browser never sees a single type. The official handbook puts it plainly: <q>Type annotations never change the runtime behavior of your program.</q><span class="cite"><a href="#ref1">1</a></span></p>
+
+  <div class="pipeline" role="img" aria-label="Your .ts/.tsx code goes to the type checker, which reports errors; then types are erased, leaving plain JavaScript that the browser runs.">
+    <div class="stage"><b>You write</b><code>.ts</code> / <code>.tsx</code>: JavaScript + types</div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>Checker reads</b>Reports problems. These are your red squiggles.</div>
+    <div class="arrow">→</div>
+    <div class="stage gone"><b>Types erased</b>Every annotation is deleted.</div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>Browser runs</b>Plain JavaScript. No types.</div>
+  </div>
+  <span class="sidenote">Your editor runs the checker constantly as you type. That's where squiggles, hover info and autocomplete come from. The handbook calls this "Types for Tooling".<span class="cite"><a href="#ref2">2</a></span></span>
+
+  <h2>2. See the erasure</h2>
+  <p>Here's TypeScript next to what actually ships. The struck-through parts exist only for the checker.<span class="cite"><a href="#ref3">3</a></span></p>
+  <div class="pair">
+    <figure><figcaption>You write (TypeScript)</figcaption>
+<pre><code><span class="erased">type User = { name: string; email: string };</span>
+
+function greet(user<span class="erased">: User</span>)<span class="erased">: string</span> {
+  return `Hi ${user.name}`;
+}</code></pre></figure>
+    <figure><figcaption>Browser runs (JavaScript)</figcaption>
+<pre><code>
+
+
+function greet(user) {
+  return `Hi ${user.name}`;
+}</code></pre></figure>
+  </div>
+  <p><strong>Rule of thumb:</strong> delete every <code>type</code>/<code>interface</code> declaration, every <code>: SomeType</code> annotation, every <code>&lt;T&gt;</code>, and every <code>as Something</code>. What's left is the JavaScript you already know.</p>
+  <span class="sidenote">"Most" TypeScript-specific code gets erased, the handbook says.<span class="cite"><a href="#ref3">3</a></span> The notable exception is <code>enum</code>, which does generate real code. You'll rarely need to care.</span>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · live compiler</p>
+    <p class="prompt">Press <em>Show emitted JS</em>, then add or remove types and watch the output. The JS never changes shape.</p>
+<textarea class="code">
+type CartItem = { title: string; price: number };
+
+function total(items: CartItem[]): number {
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+
+const cart: CartItem[] = [{ title: "Mug", price: 12 }];
+console.log(total(cart) as number);
+</textarea>
+  </div>
+
+  <h2>3. So what is the checker for?</h2>
+  <p>It catches bugs JavaScript lets through <em>silently</em>. In plain JS, a typo in a property name doesn't throw. You just get <code>undefined</code>, and the bug surfaces three components later. The handbook calls these <strong>non-exception failures</strong>: typos, functions you forgot to call, and properties that don't exist.<span class="cite"><a href="#ref4">4</a></span></p>
+<pre><code>const user = { name: "Ada", age: 36 };
+user.location;   // JS: undefined, no complaint
+                 // TS: Property 'location' does not exist on type '{ name: string; age: number; }'</code></pre>
+
+  <h2>4. The consequence that changes how you work</h2>
+  <p>Because the checker is separate from the code that runs, <strong>a red squiggle is a report, not a crash</strong>. By default <code>tsc</code> still emits JavaScript even when there are errors.<span class="cite"><a href="#ref5">5</a></span> That goes the other way too:</p>
+  <p class="model"><code>any</code> and <code>as</code> fix nothing at runtime. They're types, so <em>they get erased too</em>. All they do is tell the checker to stop reporting.</p>
+<pre><code>const user: any = { name: "Ada" };
+user.nmae.toUpperCase();   // no squiggle… and it crashes in the browser:
+                           // TypeError: Cannot read properties of undefined</code></pre>
+  <p>So when you silence an error with <code>any</code>, the bug is still there. You've just switched off the thing that found it.</p>
+
+  <h2>5. Reading an error</h2>
+  <p>Every error has the same anatomy. Learn it once and you can decode any of them:</p>
+<pre><code><span style="color:var(--accent)">lesson.ts</span>(<span style="color:var(--good)">4,23</span>): error <span style="color:var(--bad)">TS2551</span>: Property 'Name' does not exist on type 'User'. Did you mean 'name'?</code></pre>
+  <table>
+    <tr><th>Part</th><th>Meaning</th></tr>
+    <tr><td><code>lesson.ts</code></td><td>Which file.</td></tr>
+    <tr><td><code>(4,23)</code></td><td>Line 4, column 23. Exactly where the checker stopped.</td></tr>
+    <tr><td><code>TS2551</code></td><td>The error code. It's stable and searchable, so paste it into a search engine or Stack Overflow.</td></tr>
+    <tr><td>The message</td><td>Usually says <em>what you did</em> versus <em>what the type says is allowed</em>. The type is quoted, like <code>'User'</code>.</td></tr>
+  </table>
+
+  <h2>6. Practice: fix it properly</h2>
+  <p>Each editor below is running the real TypeScript compiler. Read the error, then fix the actual bug. Using <code>any</code> or <code>as</code> won't count.</p>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-goal="Goal: zero errors, without any or as.">
+    <p class="label">Exercise 1 · the typo</p>
+    <p class="prompt">Read the message to the end. The checker is offering you the fix.</p>
+<textarea class="code">
+type User = { name: string; email: string };
+
+function greeting(user: User) {
+  return "Hi " + user.Name.toUpperCase();
+}
+</textarea>
+    <div class="hint">"Did you mean 'name'?" Property names are case-sensitive, and <code>User</code> only has <code>name</code> and <code>email</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-require="total\(\s*cart\s*\)" data-goal="Goal: zero errors, and the label shows the cart's total.">
+    <p class="label">Exercise 2 · the function you forgot to call</p>
+    <p class="prompt">Look at the type quoted in the error. What kind of thing is it?</p>
+<textarea class="code">
+type CartItem = { title: string; price: number };
+
+function total(items: CartItem[]) {
+  return items.reduce((sum, item) => sum + item.price, 0);
+}
+
+const cart: CartItem[] = [{ title: "Mug", price: 12 }];
+const label = "Total: " + total.toFixed(2);
+</textarea>
+    <div class="hint">The quoted type <code>(items: CartItem[]) =&gt; number</code> is a <em>function</em> type. You're asking a function for <code>.toFixed</code>. Call it with the cart first.</div>
+  </div>
+
+  <div class="practice ts-editor" data-mode="fix" data-forbid="any|as" data-require="count\s*:" data-goal="Goal: zero errors, by giving the object what its type requires.">
+    <p class="label">Exercise 3 · the missing prop</p>
+    <p class="prompt">This is what passing incomplete props to a React component feels like. Which property is missing, and where does the message say it's required?</p>
+<textarea class="code">
+type BadgeProps = { title: string; count: number };
+
+const props: BadgeProps = { title: "Inbox" };
+</textarea>
+    <div class="hint">The message compares two types: what you wrote, <code>{ title: string; }</code>, and what's required, <code>BadgeProps</code>. Add the missing property with a number.</div>
+  </div>
+
+  <h2>7. Check yourself</h2>
+  <p>Answer from memory. Don't scroll up. Struggling a bit here is what makes it stick. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 1</p>
+    <p class="prompt">Your React app is written in TypeScript. What does the browser actually run?</p>
+    <div class="options">
+      <button class="option">TypeScript code run by the browser</button>
+      <button class="option">JavaScript that rechecks types while running</button>
+      <button class="option">Plain JavaScript with the types removed</button>
+      <button class="option">A typed bytecode compiled from TypeScript</button>
+    </div>
+    <div class="why">Types exist only for the checker. They're erased before anything runs, and there is no TypeScript runtime.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>tsc</code> reports a type error in your file. With default settings, what happens to the output?</p>
+    <div class="options">
+      <button class="option">The build refuses to produce JavaScript</button>
+      <button class="option">JavaScript is still emitted as usual</button>
+      <button class="option">The browser throws the type error</button>
+      <button class="option">TypeScript silently fixes the code first</button>
+    </div>
+    <div class="why">By default tsc still emits JavaScript, so errors are reports, not blockers. The <code>noEmitOnError</code> option changes that.<span class="cite"><a href="#ref5">5</a></span> Your team's build may also be set up to fail on type errors.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 3</p>
+    <p class="prompt">You write <code>const user: any = data;</code> to silence an error. What changes when the code runs?</p>
+    <div class="options">
+      <button class="option">User gets wrapped in a safe proxy</button>
+      <button class="option">The browser skips all checks on user</button>
+      <button class="option">Missing properties on user now return null</button>
+      <button class="option">Nothing; any is erased like all types</button>
+    </div>
+    <div class="why"><code>any</code> is a type, so it's erased. Runtime behaviour is identical. The only difference is that the checker stopped telling you about the bug.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 4</p>
+    <p class="prompt">After erasure, what's left of <code>function area(r: number): number {</code>?</p>
+    <div class="options">
+      <button class="option"><code>function area(r) {</code></button>
+      <button class="option"><code>function area(number) {</code></button>
+      <button class="option"><code>function area(): number {</code></button>
+      <button class="option"><code>function area(r: number) {</code></button>
+    </div>
+    <div class="why">Every <code>: Type</code> annotation goes. The parameter name <code>r</code> is real JavaScript, so it stays.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 5</p>
+    <p class="prompt">In <code>lesson.ts(4,23): error TS2551: …</code>, what does <code>(4,23)</code> tell you?</p>
+    <div class="options">
+      <button class="option">Error 4 out of 23 found overall</button>
+      <button class="option">Line 4 and column 23 of lesson.ts</button>
+      <button class="option">Severity 4 on a scale to 23</button>
+      <button class="option">Check rule 4 within compiler pass 23</button>
+    </div>
+    <div class="why">It's the position: line, then column. <code>TS2551</code> is the searchable error code.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> I'm your teacher in the chat. If any part of this felt fuzzy, ask. Even better, <strong>paste a real error from your work codebase</strong> and we'll decode it together with this anatomy.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html">TypeScript Handbook: <em>The Basics</em></a>. Read from "Static type-checking" through "Erased Types". It's the official version of everything above, with more examples.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/mental-model.html">mental-model cheat sheet</a> compresses this lesson onto one page. <strong>Next lesson:</strong> <a href="0002-reading-what-typescript-thinks.html">reading what TypeScript <em>thinks</em> your code is</a> (inference and hover), the core skill behind reading library types. It opens with two questions from today, so don't peek.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#erased-types">The Basics → Erased Types</a>; see also <a href="https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html#runtime-behavior">TypeScript for the New Programmer → Runtime Behavior</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#types-for-tooling">The Basics → Types for Tooling</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#erased-types">The Basics → Erased Types</a>.</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#non-exception-failures">The Basics → Non-exception Failures</a>.</li>
+      <li id="ref5">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#emitting-with-errors">The Basics → Emitting with Errors</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+</body>
+</html>

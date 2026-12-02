@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outside Data</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Data from outside</h1>
+  <p class="subtitle">Annotate it as unknown. Check it once, at the border.</p>
+  <table>
+    <tr><th>Source</th><th>Type you get</th><th>Do</th></tr>
+    <tr><td><code>JSON.parse(text)</code></td><td><code>any</code></td><td><code>const data: unknown = JSON.parse(text)</code></td></tr>
+    <tr><td><code>await response.json()</code></td><td><code>any</code></td><td><code>const data: unknown = await response.json()</code></td></tr>
+    <tr><td><code>catch (error)</code></td><td><code>unknown</code> (strict)</td><td><code>error instanceof Error ? error.message : String(error)</code></td></tr>
+  </table>
+
+  <h2>A type guard</h2>
+<pre><code>type User = { id: number; name: string };
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp; value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string"
+  );
+}</code></pre>
+<pre><code>const data: unknown = JSON.parse(text);
+if (!isUser(data)) throw new Error("Not a user");
+data.name;   // data: User</code></pre>
+  <p>TypeScript trusts the predicate, so make sure the checks really prove it.</p>
+
+  <p class="next">From <a href="../lessons/0010-data-from-outside.html">Lesson 10</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates">Handbook → Type predicates</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing React Components</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0003-unions-and-narrowing.html">← Lesson 3</a>
+    <span>Lesson 4</span>
+    <a href="0005-reading-generics.html">Lesson 5 →</a>
+    <a href="../reference/react-types.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 4 · React · ~15 min</p>
+  <h1>A component is a function. Type it like one.</h1>
+  <p class="subtitle">Props, children, events and state. Nothing new to memorise: it's lessons 1–3 applied to the code you write every day.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll type a component's props and <code>children</code>, find the right type for an event handler without guessing, and give <code>useState</code> a type when its initial value doesn't tell the whole story.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>One each from lessons 2 and 3, plus one prediction. All three come back in today's lesson.</p>
+
+  <div class="practice type-predict" data-target="name" data-occurrence="3">
+    <p class="label">Warm-up 1 · predict <code>name</code> inside the <code>if</code></p>
+<pre><code>function label(name: string | null) {
+  if (name != null) {
+    return name.toUpperCase();
+  }
+  return "Anonymous";
+}</code></pre>
+    <div class="why"><code>!= null</code> removes both <code>null</code> and <code>undefined</code>, so inside the block only <code>string</code> is left.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">Which line gets <code>TS7006</code> (implicitly <code>any</code>) under <code>strict</code>?</p>
+    <div class="options">
+      <button class="option"><code>const n = 5;</code></button>
+      <button class="option"><code>[1, 2].map(n =&gt; n * 2)</code></button>
+      <button class="option"><code>function double(n) { … }</code></button>
+      <button class="option"><code>function five() { return 5; }</code></button>
+    </div>
+    <div class="why">A standalone function's parameter has nothing to infer from. Hold on to that: a component's props are exactly that kind of parameter.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Warm-up 3</p>
+    <p class="prompt"><code>title</code> is <code>string | undefined</code>. What's the trap in <code>if (title) { … }</code>?</p>
+    <div class="options">
+      <button class="option">undefined still reaches inside the block</button>
+      <button class="option">Empty strings also skip the block</button>
+      <button class="option">title becomes any inside the block</button>
+      <button class="option">TypeScript needs typeof for this check</button>
+    </div>
+    <div class="why">Truthiness narrowing removes <code>undefined</code> <em>and</em> <code>""</code>. That's usually fine for a title, and occasionally a bug.</div>
+  </div>
+
+  <h2>1. Props are a parameter, so annotate them</h2>
+  <p>A function component is a function whose first parameter is the props object. By lesson 2's rule, parameters need annotations. Unannotated destructured props give <code>TS7031</code>, which is <code>TS7006</code>'s cousin.</p>
+<pre><code>type BadgeProps = { label: string; count: number };
+
+function Badge({ label, count }: BadgeProps) {
+  return &lt;span&gt;{label}: {count}&lt;/span&gt;;
+}</code></pre>
+  <p>React's own docs show both an inline object type (<code>{ label }: { label: string }</code>) and a named <code>type</code> or <code>interface</code>. Use either; named types read better once there's more than one prop.<span class="cite"><a href="#ref1">1</a></span></p>
+  <span class="sidenote">Erasure still holds: <code>BadgeProps</code> vanishes, and JSX becomes plain function calls (<code>_jsx("span", …)</code>). Press <em>Show emitted JS</em> on any editor below to see it.</span>
+
+  <div class="practice ts-editor" data-tsx data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="\}\s*:\s*[A-Za-z{]" data-goal="Goal: zero errors, with the props typed.">
+    <p class="label">Exercise 1 · TS7031</p>
+    <p class="prompt">Type the props. <code>label</code> is text and <code>count</code> is a number.</p>
+<textarea class="code">
+function Badge({ label, count }) {
+  return <span>{label}: {count}</span>;
+}
+</textarea>
+    <div class="hint">Add <code>type BadgeProps = { label: string; count: number };</code> above, then annotate the destructured parameter: <code>({ label, count }: BadgeProps)</code>.</div>
+  </div>
+
+  <h2>2. Using a component is calling a function</h2>
+  <p>Once the props are typed, every <code>&lt;Badge … /&gt;</code> is checked like a function call. You get missing props (<code>TS2741</code>, from lesson 1) and wrong values (<code>TS2322</code>) right where you <em>use</em> the component. Two tools from lesson 3 carry over:</p>
+  <ul>
+    <li><strong>Optional props</strong>: <code>size?: "sm" | "lg"</code>, with a default in the destructuring: <code>{ size = "sm" }</code>.</li>
+    <li><strong>Literal unions</strong> as allowed values. That's how design-system props like <code>variant</code> and <code>size</code> are usually typed.</li>
+  </ul>
+  <p><strong><code>children</code></strong> is just another prop. React's docs suggest <code>React.ReactNode</code>, which accepts anything renderable (elements, strings, numbers…). The stricter <code>React.ReactElement</code> accepts JSX elements only.<span class="cite"><a href="#ref2">2</a></span></p>
+<pre><code>import type { ReactNode } from "react";
+
+type CardProps = { title: string; children: ReactNode };</code></pre>
+
+  <div class="practice ts-editor" data-tsx data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require='^(?=[\s\S]*size\?:\s*"sm"\s*\|\s*"lg")(?=[\s\S]*onClick:\s*\(\)\s*=>\s*void)(?=[\s\S]*<Button[^>]*onClick=)' data-goal="Goal: zero errors. Fix the call site, not ButtonProps.">
+    <p class="label">Exercise 2 · the call site</p>
+    <p class="prompt"><code>Toolbar</code> uses <code>Button</code> wrong. The errors come <em>one at a time</em>: fix the first, then read the next.</p>
+<textarea class="code">
+type ButtonProps = {
+  label: string;
+  size?: "sm" | "lg";
+  onClick: () => void;
+};
+
+function Button({ label, size = "sm", onClick }: ButtonProps) {
+  return <button className={size} onClick={onClick}>{label}</button>;
+}
+
+export function Toolbar() {
+  return <Button label="Save" size="medium" />;
+}
+</textarea>
+    <div class="hint">First error: <code>"medium"</code> isn't one of <code>"sm" | "lg" | undefined</code>, so pick an allowed size. Second: <code>onClick</code> is required. Pass a function, for example <code>onClick={() =&gt; console.log("saved")}</code>.</div>
+  </div>
+
+  <h2>3. Events: hover inline, then copy the type</h2>
+  <p>An inline handler like <code>onChange={e =&gt; …}</code> needs no annotation. That's lesson 2's contextual typing, because React's types declare what <code>onChange</code> passes in. Move the handler into its own function, though, and it becomes a plain parameter, which needs a type.<span class="cite"><a href="#ref3">3</a></span></p>
+  <p class="model">You don't memorise event types. <em>Write it inline, hover <code>e</code>, copy what you see.</em> React's docs recommend this too.<span class="cite"><a href="#ref3">3</a></span></p>
+
+  <div class="practice type-predict" data-tsx data-target="e" data-accept="MouseEvent<HTMLButtonElement>">
+    <p class="label">Predict 1 · what does hover show?</p>
+<pre><code>export function SaveButton() {
+  return &lt;button onClick={e =&gt; console.log(e.clientX)}&gt;Save&lt;/button&gt;;
+}</code></pre>
+    <div class="why">A click on a <code>&lt;button&gt;</code> gives a <code>MouseEvent</code> whose element is an <code>HTMLButtonElement</code>. The second type argument is the browser's native event. You can usually leave it out: <code>React.MouseEvent&lt;HTMLButtonElement&gt;</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="e\s*:\s*(React\.)?ChangeEvent<HTMLInputElement" data-goal="Goal: zero errors, with e typed as the input's change event.">
+    <p class="label">Exercise 3 · the extracted handler</p>
+    <p class="prompt">Find the type the hover way: temporarily change the input to <code>onChange={e =&gt; handleChange(e)}</code> and click that inline <code>e</code>. Then annotate the parameter of <code>handleChange</code>.</p>
+<textarea class="code">
+import { useState, type ChangeEvent } from "react";
+
+export function SearchBox() {
+  const [query, setQuery] = useState("");
+
+  function handleChange(e) {
+    setQuery(e.target.value);
+  }
+
+  return <input value={query} onChange={handleChange} />;
+}
+</textarea>
+    <div class="hint">Hover shows <code>ChangeEvent&lt;HTMLInputElement, HTMLInputElement&gt;</code>. The first argument is enough: <code>function handleChange(e: ChangeEvent&lt;HTMLInputElement&gt;)</code>. It's already imported. <code>React.ChangeEvent&lt;…&gt;</code>, as in React's docs, works too.</div>
+  </div>
+
+  <h2>4. <code>useState</code>: inferred, until it can't be</h2>
+  <p><code>useState(0)</code> infers <code>number</code> from the initial value, just like <code>let count = 0</code>.<span class="cite"><a href="#ref4">4</a></span> The trouble comes when the initial value is a <em>placeholder</em> that doesn't describe the real data:</p>
+
+  <div class="practice type-predict" data-tsx data-target="user">
+    <p class="label">Predict 2 · the placeholder trap</p>
+<pre><code>import { useState } from "react";
+
+export function Profile() {
+  const [user, setUser] = useState(null);
+  return null;
+}</code></pre>
+    <div class="why">Inference only sees the initial value, so <code>user</code> can only ever be <code>null</code>. Calling <code>setUser({ name: "Ada" })</code> would be an error.</div>
+  </div>
+
+  <p>The fix is to pass the type in, inside angle brackets: <code>useState&lt;User | null&gt;(null)</code>. That says "starts as <code>null</code>, will hold a <code>User</code>", and then lesson 3's narrowing does the rest.<span class="cite"><a href="#ref5">5</a></span> The <code>&lt;…&gt;</code> is a <strong>type argument</strong>: you're filling in a blank in the library's type. Reading those blanks is next lesson's topic.</p>
+
+  <div class="practice ts-editor" data-tsx data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-require="useState<\s*(User\s*\|\s*null|null\s*\|\s*User)\s*>" data-goal="Goal: zero errors, by telling useState what it will hold.">
+    <p class="label">Exercise 4 · stretch: state that starts empty</p>
+    <p class="prompt">Two errors, one cause. Look at the type the second error mentions: why would <code>user</code> be <code>never</code> there?</p>
+<textarea class="code">
+import { useState } from "react";
+
+type User = { name: string };
+
+export function Profile() {
+  const [user, setUser] = useState(null);
+
+  function logIn() {
+    setUser({ name: "Ada" });
+  }
+
+  return (
+    <div>
+      <p>{user ? user.name : "Guest"}</p>
+      <button onClick={logIn}>Log in</button>
+    </div>
+  );
+}
+</textarea>
+    <div class="hint"><code>user</code> is <code>null</code>, so inside <code>user ? … : …</code> the truthy branch has <em>nothing</em> left. That's <code>never</code>, narrowing taken to its end. Change one line: <code>useState&lt;User | null&gt;(null)</code>.</div>
+  </div>
+
+  <h2>5. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 1</p>
+    <p class="prompt">Why does <code>function Badge({ label })</code> error under <code>strict</code>?</p>
+    <div class="options">
+      <button class="option">JSX forbids destructuring in component arguments</button>
+      <button class="option">React requires all props be optional</button>
+      <button class="option">Destructuring in TypeScript always produces any</button>
+      <button class="option">Props are parameters; parameters need annotations</button>
+    </div>
+    <div class="why">A component is a function, and its props are its first parameter. With nothing to infer from, the props need a type.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>&lt;Button size="xl" /&gt;</code> gives <code>TS2322</code>. Where's the mistake?</p>
+    <div class="options">
+      <button class="option">The call passes a disallowed size</button>
+      <button class="option">Button's body forgets to read size</button>
+      <button class="option">JSX attributes must always be numbers</button>
+      <button class="option">The props type must use interface</button>
+    </div>
+    <div class="why">Using a component is a checked call. <code>"xl"</code> isn't in <code>size</code>'s literal union.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 3</p>
+    <p class="prompt">What's the quickest reliable way to type <code>e</code> in a separately defined <code>onChange</code> handler?</p>
+    <div class="options">
+      <button class="option">Annotate e as any for now</button>
+      <button class="option">Guess Event and let TypeScript adapt</button>
+      <button class="option">Hover e in an inline handler</button>
+      <button class="option">Search React's source code for onChange</button>
+    </div>
+    <div class="why">Inline, contextual typing fills in <code>e</code>. Hover it and copy the type, or at least its first type argument.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Your turn, with real code.</strong> Pick one small component from your work codebase: its props type, a handler, a <code>useState</code>. Paste it here, and we'll check whether its types would survive this lesson's rules. That also tells me whether these lessons carry over to your actual code.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~12 min)</p>
+    <p><a href="https://react.dev/learn/typescript#typescript-with-react-components">react.dev: <em>Using TypeScript</em></a>. Read "TypeScript with React Components", "useState", and the "Useful Types" section (DOM Events, Children). For more patterns, the community <a href="https://github.com/typescript-cheatsheets/react#function-components">React TypeScript Cheatsheet</a> (on GitHub) is the standard reference.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/react-types.html">React types cheat sheet</a>. <strong>Next lesson:</strong> <a href="0005-reading-generics.html">reading generics</a>, the <code>&lt;T&gt;</code> in library types. You'll finally be able to read what hover shows for <code>setQuery</code>: <code>Dispatch&lt;SetStateAction&lt;string&gt;&gt;</code>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">react.dev, <a href="https://react.dev/learn/typescript#typescript-with-react-components">Using TypeScript → TypeScript with React Components</a>.</li>
+      <li id="ref2">react.dev, <a href="https://react.dev/learn/typescript#typing-children">Using TypeScript → Children</a>.</li>
+      <li id="ref3">react.dev, <a href="https://react.dev/learn/typescript#typing-dom-events">Using TypeScript → DOM Events</a>.</li>
+      <li id="ref4">react.dev, <a href="https://react.dev/learn/typescript#typing-usestate">Using TypeScript → useState</a>.</li>
+      <li id="ref5">React TypeScript Cheatsheet, <a href="https://github.com/typescript-cheatsheets/react#usestate">useState</a> (explicit <code>User | null</code> union for empty initial state).</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

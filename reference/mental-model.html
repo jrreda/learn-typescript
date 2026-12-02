@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TS Mental Model</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>The TypeScript mental model</h1>
+  <p class="subtitle">One page. Print it, pin it.</p>
+
+  <p class="model">TS = your JavaScript, <em>checked before it runs</em>, then <em>types erased</em>.</p>
+
+  <h2>The pipeline</h2>
+  <div class="pipeline">
+    <div class="stage"><b>Write</b><code>.ts</code>/<code>.tsx</code></div><div class="arrow">→</div>
+    <div class="stage"><b>Check</b>errors = squiggles</div><div class="arrow">→</div>
+    <div class="stage gone"><b>Erase</b>types deleted</div><div class="arrow">→</div>
+    <div class="stage"><b>Run</b>plain JS</div>
+  </div>
+
+  <h2>What gets erased</h2>
+  <table>
+    <tr><th>TypeScript</th><th>In the JS output</th></tr>
+    <tr><td><code>type X = …</code> / <code>interface X {…}</code></td><td>Gone entirely</td></tr>
+    <tr><td><code>(user: User): string</code></td><td><code>(user)</code></td></tr>
+    <tr><td><code>useState&lt;number&gt;(0)</code></td><td><code>useState(0)</code></td></tr>
+    <tr><td><code>value as Foo</code></td><td><code>value</code></td></tr>
+    <tr><td><code>const x: any = …</code></td><td><code>const x = …</code></td></tr>
+    <tr><td><code>enum</code></td><td><strong>Exception:</strong> produces real code</td></tr>
+  </table>
+
+  <h2>Rules that follow</h2>
+  <ul>
+    <li><strong>Types never change runtime behaviour.</strong> <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#erased-types">Handbook</a></li>
+    <li><strong>A squiggle is a report, not a crash.</strong> By default tsc still emits JS when there are errors; <code>noEmitOnError</code> changes that. <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#emitting-with-errors">Handbook</a></li>
+    <li><strong><code>any</code> / <code>as</code> fix nothing at runtime.</strong> They silence the checker; the bug ships.</li>
+    <li><strong>The checker's job: non-exception failures.</strong> Typos, uncalled functions, missing properties: things JS lets through as <code>undefined</code>. <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html#non-exception-failures">Handbook</a></li>
+  </ul>
+
+  <h2>Anatomy of an error</h2>
+<pre><code>lesson.ts(4,23): error TS2551: Property 'Name' does not exist on type 'User'. Did you mean 'name'?
+└─ file ─┘└pos┘        └code─┘ └──────── what you did ──────────┘ └ the type ┘ └─ suggestion ─┘</code></pre>
+  <table>
+    <tr><th>Seen so far</th><th>Usually means</th></tr>
+    <tr><td><code>TS2339</code> Property 'x' does not exist on type 'T'</td><td>Typo, or the value isn't the thing you think it is</td></tr>
+    <tr><td><code>TS2551</code> … Did you mean 'y'?</td><td>Typo; the fix is in the message</td></tr>
+    <tr><td><code>TS2741</code> Property 'x' is missing in type 'A' but required in type 'B'</td><td>Object (e.g. props) is incomplete</td></tr>
+  </table>
+  <p class="next">From <a href="../lessons/0001-what-typescript-actually-is.html">Lesson 1</a>.</p>
+</main>
+</body>
+</html>

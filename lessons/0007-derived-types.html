@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Types From Types</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0006-discriminated-unions.html">← Lesson 6</a>
+    <span>Lesson 7</span>
+    <a href="0008-typing-hooks.html">Lesson 8 →</a>
+    <a href="../reference/derived-types.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 7 · Reading library types · ~15 min</p>
+  <h1>Types made from other types</h1>
+  <p class="subtitle"><code>keyof</code>, <code>typeof</code>, <code>Partial</code>, <code>Pick</code>, <code>Omit</code>: small operators that stop you from writing the same type twice.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll read the derived types that fill library code, and use them to keep one source of truth in your own.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>Two from lesson 6, one from lesson 5.</p>
+
+  <div class="practice type-predict" data-target="content">
+    <p class="label">Warm-up 1 · predict</p>
+<pre><code>type Message = { type: "text"; body: string } | { type: "ping" };
+
+function read(message: Message) {
+  if (message.type === "ping") return "";
+  const content = message.body;
+  return content;
+}</code></pre>
+    <div class="why">Only the text member is left, and its <code>body</code> is a <code>string</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">Why write <code>const missing: never = state</code> in a <code>default</code> case?</p>
+    <div class="options">
+      <button class="option">It stops the switch running twice</button>
+      <button class="option">It throws when state becomes undefined</button>
+      <button class="option">It flags members you forgot handling</button>
+      <button class="option">It converts leftover state into null</button>
+    </div>
+    <div class="why">It's a compile-time check only. Unhandled members can't be assigned to <code>never</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="kept">
+    <p class="label">Warm-up 3 · predict</p>
+<pre><code>function keep&lt;T extends { id: number }&gt;(item: T): T {
+  return item;
+}
+const kept = keep({ id: 1, tag: "new" });</code></pre>
+    <div class="why">The constraint is a minimum. <code>T</code> remembers the extra <code>tag</code>.</div>
+  </div>
+
+  <h2>1. Why derive types at all?</h2>
+  <p>Copying a type by hand means two versions that drift apart. TypeScript lets you <em>compute</em> a type from another one, so there's a single source of truth. Library types do this constantly, which is why they look cryptic. Four building blocks cover most of what you'll meet:</p>
+  <table>
+    <tr><th>You see</th><th>Read it as</th><th>Example result</th></tr>
+    <tr><td><code>keyof User</code></td><td>"the names of User's properties"<span class="cite"><a href="#ref1">1</a></span></td><td><code>"id" | "name" | "email"</code></td></tr>
+    <tr><td><code>User["email"]</code></td><td>"the type of that property"<span class="cite"><a href="#ref2">2</a></span></td><td><code>string</code></td></tr>
+    <tr><td><code>typeof theme</code></td><td>"the type of this <em>value</em>"<span class="cite"><a href="#ref3">3</a></span></td><td><code>{ color: string; … }</code></td></tr>
+    <tr><td><code>A &amp; B</code></td><td>"everything in A and everything in B"<span class="cite"><a href="#ref4">4</a></span></td><td>both sets of properties</td></tr>
+  </table>
+  <span class="sidenote"><code>typeof</code> here is the type-level one, used where a type is expected. It's different from the runtime <code>typeof x === "string"</code> you narrow with, and it's erased.</span>
+
+  <h2>2. A list as the source of truth</h2>
+  <p>Lesson 2 said arrays widen to <code>string[]</code>. Writing <code>as const</code> after a value tells TypeScript to keep the exact literals instead.<span class="cite"><a href="#ref5">5</a></span> Unlike <code>as SomeType</code>, it doesn't claim anything that might be false.</p>
+<pre><code>const SIZES = ["sm", "md", "lg"] as const;
+type Size = (typeof SIZES)[number];   // "sm" | "md" | "lg"</code></pre>
+  <p>Read it inside out: the type of <code>SIZES</code>, then the type of any element (<code>[number]</code>).<span class="cite"><a href="#ref2">2</a></span></p>
+
+  <div class="practice ts-editor" data-mode="explore">
+    <p class="label">Try it · click names to "hover"</p>
+    <p class="prompt">Click <code>SIZES</code>, <code>size</code> and <code>value</code>. Then delete <code>as const</code> and click <code>size</code> again.</p>
+<textarea class="code">
+type User = { id: number; name: string; email: string };
+
+const SIZES = ["sm", "md", "lg"] as const;
+type Size = (typeof SIZES)[number];
+
+function pick(size: Size, user: User, key: keyof User) {
+  const value = user[key];
+  return [size, value];
+}
+</textarea>
+  </div>
+
+  <h2>3. Utility types: the ready-made ones</h2>
+  <p>These are built in. They're generics, so the three-step read from lesson 5 works on them.<span class="cite"><a href="#ref6">6</a></span></p>
+  <table>
+    <tr><th>Utility</th><th>Gives you</th><th>You'd use it for</th></tr>
+    <tr><td><code>Partial&lt;User&gt;</code></td><td>Every property optional</td><td>Update / patch arguments</td></tr>
+    <tr><td><code>Pick&lt;User, "id" | "name"&gt;</code></td><td>Only those properties</td><td>Small views of a big type</td></tr>
+    <tr><td><code>Omit&lt;User, "id"&gt;</code></td><td>Everything but those</td><td>"New item" forms</td></tr>
+    <tr><td><code>Record&lt;"sm" | "lg", number&gt;</code></td><td>An object with those keys and that value type</td><td>Lookup tables</td></tr>
+    <tr><td><code>ReturnType&lt;typeof fn&gt;</code></td><td>What a function returns</td><td>Reusing an inferred type</td></tr>
+  </table>
+  <p>React adds one you'll use a lot: <code>ComponentProps&lt;"button"&gt;</code> is every prop a real <code>&lt;button&gt;</code> accepts.<span class="cite"><a href="#ref7">7</a></span></p>
+
+  <h2>4. Predict</h2>
+
+  <div class="practice type-predict" data-target="current">
+    <p class="label">Predict 1</p>
+<pre><code>const ROLES = ["admin", "editor"] as const;
+
+function check(role: (typeof ROLES)[number]) {
+  const current = role;
+}</code></pre>
+    <div class="why"><code>as const</code> kept the literals, and <code>[number]</code> collects them into a union.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="newEmail">
+    <p class="label">Predict 2</p>
+<pre><code>type User = { id: number; name: string; email: string };
+
+function patch(changes: Partial&lt;User&gt;) {
+  const newEmail = changes.email;
+}</code></pre>
+    <div class="why"><code>Partial</code> made <code>email</code> optional, so reading it may give <code>undefined</code>.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="value">
+    <p class="label">Predict 3</p>
+<pre><code>type User = { id: number; name: string; email: string };
+
+function get(user: User, key: keyof User) {
+  const value = user[key];
+}</code></pre>
+    <div class="why"><code>key</code> could be any of the three names, so the result is a union of their types: <code>number</code> (id) or <code>string</code> (name, email).</div>
+  </div>
+
+  <h2>5. Practice</h2>
+  <p><code>any</code>, <code>as</code> and <code>!</code> don't count.</p>
+
+  <div class="practice ts-editor" data-require="changes:\s*Partial&lt;\s*User\s*&gt;" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, using a utility type for changes.">
+    <p class="label">Exercise 1 · a patch argument</p>
+    <p class="prompt">The call is right and the parameter's type is too strict. Derive a better one from <code>User</code>.</p>
+<textarea class="code">
+type User = { id: number; name: string; email: string };
+
+function updateUser(user: User, changes: User): User {
+  return { ...user, ...changes };
+}
+
+const ada: User = { id: 1, name: "Ada", email: "ada@example.com" };
+updateUser(ada, { name: "Ada L." });
+</textarea>
+    <div class="hint"><code>changes: Partial&lt;User&gt;</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-require="key:\s*keyof\s+User" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by narrowing what key can be.">
+    <p class="label">Exercise 2 · TS7053</p>
+    <p class="prompt">You'll see this error whenever you index an object with a plain <code>string</code>. Which strings are actually allowed here?</p>
+<textarea class="code">
+type User = { id: number; name: string; email: string };
+
+function sortBy(users: User[], key: string): User[] {
+  return [...users].sort((a, b) =&gt; String(a[key]).localeCompare(String(b[key])));
+}
+</textarea>
+    <div class="hint">Only property names of <code>User</code> are safe: <code>key: keyof User</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-require="ComponentProps(WithoutRef|WithRef)?&lt;\s*&quot;button&quot;\s*&gt;" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, without listing button props by hand.">
+    <p class="label">Exercise 3 · stretch: wrap a native element</p>
+    <p class="prompt"><code>IconButton</code> should accept everything a real button does, plus <code>icon</code>. The import is the clue. Combine two types with <code>&amp;</code>.</p>
+<textarea class="code">
+import type { ComponentProps } from "react";
+
+type IconButtonProps = { icon: string };
+
+function IconButton({ icon, ...rest }: IconButtonProps) {
+  return &lt;button {...rest}&gt;{icon}&lt;/button&gt;;
+}
+
+export function Toolbar() {
+  return &lt;IconButton icon="x" disabled aria-label="Close" onClick={() =&gt; console.log("close")} /&gt;;
+}
+</textarea>
+    <div class="hint"><code>type IconButtonProps = ComponentProps&lt;"button"&gt; &amp; { icon: string };</code></div>
+  </div>
+
+  <h2>6. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 1</p>
+    <p class="prompt">What is <code>keyof User</code>?</p>
+    <div class="options">
+      <button class="option"><code>string[]</code></button>
+      <button class="option"><code>["id", "name", "email"]</code></button>
+      <button class="option"><code>"id" | "name" | "email"</code></button>
+      <button class="option"><code>string | number</code></button>
+    </div>
+    <div class="why">A union of literal types, not an array. Nothing exists at runtime.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 2</p>
+    <p class="prompt"><code>key</code> is a <code>string</code>. Why does <code>user[key]</code> give <code>TS7053</code>?</p>
+    <div class="options">
+      <button class="option">Objects can't be indexed with brackets</button>
+      <button class="option">Some strings aren't keys of User</button>
+      <button class="option">User must be declared an interface</button>
+      <button class="option">Indexing always requires a numeric key</button>
+    </div>
+    <div class="why"><code>"banana"</code> is a string too. <code>keyof User</code> allows only real property names.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 3</p>
+    <p class="prompt">Which type fits an argument holding <em>some</em> of a user's fields to change?</p>
+    <div class="options">
+      <button class="option"><code>Required&lt;User&gt;</code></button>
+      <button class="option"><code>Pick&lt;User, "id"&gt;</code></button>
+      <button class="option"><code>Record&lt;string, User&gt;</code></button>
+      <button class="option"><code>Partial&lt;User&gt;</code></button>
+    </div>
+    <div class="why"><code>Partial</code> makes every property optional.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Ask me anything.</strong> Search your work code for <code>Omit&lt;</code>, <code>Pick&lt;</code> or <code>ComponentProps</code>. Paste one, and we'll read it together.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html">TypeScript Handbook: <em>Utility Types</em></a>. Read <code>Partial</code>, <code>Record</code>, <code>Pick</code>, <code>Omit</code> and <code>ReturnType</code>.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/derived-types.html">derived types cheat sheet</a>. <strong>Next lesson:</strong> <a href="0008-typing-hooks.html">typing hooks</a>: <code>useRef</code>, <code>useReducer</code>, context and your own.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/keyof-types.html">Keyof Type Operator</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html">Indexed Access Types</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/typeof-types.html">Typeof Type Operator</a>.</li>
+      <li id="ref4">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/objects.html#intersection-types">Object Types → Intersection Types</a>.</li>
+      <li id="ref5">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-inference">Everyday Types → Literal Inference</a>.</li>
+      <li id="ref6">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/utility-types.html">Utility Types</a>.</li>
+      <li id="ref7"><a href="https://cdn.jsdelivr.net/npm/@types/react@19.2.18/index.d.ts">@types/react 19.2.18, index.d.ts</a> (search for <code>ComponentProps</code>).</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

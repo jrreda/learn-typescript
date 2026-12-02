@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>React Types Cheat Sheet</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="unions-narrowing.html">Unions</a><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Typing React components</h1>
+  <p class="subtitle">A component is a function. Props are its parameter.</p>
+
+  <h2>Props and children</h2>
+<pre><code>import type { ReactNode } from "react";
+
+type CardProps = {
+  title: string;                 // required
+  size?: "sm" | "lg";            // optional, literal union
+  onClose: () => void;           // callback prop
+  children: ReactNode;           // anything renderable
+};
+
+function Card({ title, size = "sm", onClose, children }: CardProps) { … }</code></pre>
+  <table>
+    <tr><th>Choice</th><th>Use</th></tr>
+    <tr><td><code>type</code> vs <code>interface</code> for props</td><td>Either. Follow your codebase.</td></tr>
+    <tr><td><code>ReactNode</code> vs <code>ReactElement</code></td><td><code>ReactNode</code> (anything renderable) unless you truly need JSX-only</td></tr>
+  </table>
+
+  <h2>Events</h2>
+  <table>
+    <tr><th>Situation</th><th>Do</th></tr>
+    <tr><td>Inline: <code>onClick={e =&gt; …}</code></td><td>Nothing. Contextual typing.</td></tr>
+    <tr><td>Extracted handler</td><td>Write it inline once, <strong>hover <code>e</code></strong>, copy the type</td></tr>
+    <tr><td>Input change</td><td><code>ChangeEvent&lt;HTMLInputElement&gt;</code></td></tr>
+    <tr><td>Button click</td><td><code>MouseEvent&lt;HTMLButtonElement&gt;</code></td></tr>
+    <tr><td>Form submit</td><td>Hover <code>e</code> in <code>onSubmit</code></td></tr>
+  </table>
+  <p>Import them from <code>"react"</code> (<code>import type { ChangeEvent } from "react"</code>) or write <code>React.ChangeEvent</code>.</p>
+
+  <h2>useState</h2>
+  <table>
+    <tr><th>You write</th><th>State type</th></tr>
+    <tr><td><code>useState(0)</code></td><td><code>number</code> (inferred)</td></tr>
+    <tr><td><code>useState(null)</code></td><td><code>null</code> forever (a trap)</td></tr>
+    <tr><td><code>useState&lt;User | null&gt;(null)</code></td><td><code>User | null</code>; narrow before use</td></tr>
+    <tr><td><code>useState&lt;string[]&gt;([])</code></td><td><code>string[]</code></td></tr>
+    <tr><td><code>useState&lt;Status&gt;("idle")</code></td><td>Your literal union</td></tr>
+  </table>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Means</th></tr>
+    <tr><td><code>TS7031</code> Binding element 'x' implicitly has an 'any' type</td><td>Destructured props without a type</td></tr>
+    <tr><td><code>TS2741</code> Property 'x' is missing … required in type 'XProps'</td><td>Required prop not passed (at the JSX call site)</td></tr>
+    <tr><td><code>TS2322</code> Type '"medium"' is not assignable to type '"sm" | "lg" | undefined'</td><td>Prop value outside the allowed type</td></tr>
+    <tr><td><code>TS2339</code> … does not exist on type 'never'</td><td>Narrowed away every possibility, often <code>useState(null)</code></td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0004-typing-react-components.html">Lesson 4</a>. Sources: <a href="https://react.dev/learn/typescript">react.dev → Using TypeScript</a>, <a href="https://github.com/typescript-cheatsheets/react">React TypeScript Cheatsheet</a>.</p>
+</main>
+</body>
+</html>

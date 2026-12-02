@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Types From Types</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Types made from other types</h1>
+  <p class="subtitle">One source of truth. Derive the rest.</p>
+
+  <h2>Operators</h2>
+  <table>
+    <tr><th>You see</th><th>Read it as</th></tr>
+    <tr><td><code>keyof User</code></td><td>Union of User's property names</td></tr>
+    <tr><td><code>User["email"]</code></td><td>Type of that property</td></tr>
+    <tr><td><code>(typeof LIST)[number]</code></td><td>Type of any element of the value LIST</td></tr>
+    <tr><td><code>typeof value</code></td><td>Type of that value (type position only)</td></tr>
+    <tr><td><code>A &amp; B</code></td><td>Has everything in A and in B</td></tr>
+    <tr><td><code>… as const</code></td><td>Keep exact literals, read-only</td></tr>
+  </table>
+
+  <h2>Utility types</h2>
+  <table>
+    <tr><th>Utility</th><th>Gives</th></tr>
+    <tr><td><code>Partial&lt;T&gt;</code> / <code>Required&lt;T&gt;</code></td><td>All properties optional / required</td></tr>
+    <tr><td><code>Pick&lt;T, K&gt;</code> / <code>Omit&lt;T, K&gt;</code></td><td>Only those keys / all but those</td></tr>
+    <tr><td><code>Record&lt;K, V&gt;</code></td><td>Object with keys K and values V</td></tr>
+    <tr><td><code>Readonly&lt;T&gt;</code></td><td>No reassigning properties</td></tr>
+    <tr><td><code>ReturnType&lt;typeof fn&gt;</code></td><td>What fn returns</td></tr>
+    <tr><td><code>ComponentProps&lt;"button"&gt;</code> (React)</td><td>Every prop of a native button</td></tr>
+  </table>
+
+  <h2>Error from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Fix</th></tr>
+    <tr><td><code>TS7053</code> … type 'string' can't be used to index type 'User'</td><td>Type the key as <code>keyof User</code></td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0007-derived-types.html">Lesson 7</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/utility-types.html">Handbook → Utility Types</a>.</p>
+</main>
+</body>
+</html>

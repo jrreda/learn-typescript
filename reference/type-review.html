@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type Review Checklist</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Type review checklist</h1>
+  <p class="subtitle">For pull requests, yours included.</p>
+  <table>
+    <tr><th>You see</th><th>Ask</th><th>Suggest</th></tr>
+    <tr><td><code>any</code></td><td>What is it really?</td><td>Real type, <code>unknown</code>, or a type parameter</td></tr>
+    <tr><td><code>as X</code></td><td>What proves it?</td><td>Narrowing, type guard, <code>satisfies</code></td></tr>
+    <tr><td><code>!</code></td><td>Can it really never be missing?</td><td>Early return, <code>?.</code>, <code>??</code></td></tr>
+    <tr><td>Many optional fields</td><td>Can they contradict each other?</td><td>Discriminated union</td></tr>
+    <tr><td>Fields typed twice</td><td>Will they drift apart?</td><td><code>Pick</code>, <code>Omit</code>, <code>ComponentProps</code></td></tr>
+    <tr><td><code>string</code> for fixed values</td><td>Is <code>"banana"</code> OK?</td><td>Literal union</td></tr>
+    <tr><td><code>switch</code> on a union</td><td>What if a member is added?</td><td><code>never</code> check in <code>default</code></td></tr>
+    <tr><td><code>.json()</code> / <code>JSON.parse</code></td><td>What if the shape differs?</td><td><code>unknown</code> + type guard</td></tr>
+    <tr><td>Hook returning an array</td><td>Array or tuple?</td><td><code>as const</code>, or an object</td></tr>
+    <tr><td>Annotations everywhere</td><td>Would hover show the same?</td><td>Let inference do it</td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0012-review-and-final-challenge.html">Lesson 12</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html">Handbook → Do's and Don'ts</a>.</p>
+</main>
+</body>
+</html>

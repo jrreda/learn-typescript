@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discriminated Unions</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Discriminated unions</h1>
+  <p class="subtitle">One member per situation, one shared field to tell them apart.</p>
+  <p class="model">Check the discriminant, and <em>TypeScript knows which fields exist</em>.</p>
+
+  <h2>The pattern</h2>
+<pre><code>type User = { name: string };
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; user: User }
+  | { status: "error"; message: string };</code></pre>
+
+  <h2>Use it</h2>
+<pre><code>switch (state.status) {
+  case "idle":    return …;
+  case "loading": return …;
+  case "success": return state.user.name;   // user exists here
+  case "error":   return state.message;     // message exists here
+  default: {
+    const missing: never = state;           // error if a case is missing
+    return missing;
+  }
+}</code></pre>
+
+  <h2>Errors from this lesson</h2>
+  <table>
+    <tr><th>Error</th><th>Means</th></tr>
+    <tr><td><code>TS2339</code> Property 'user' does not exist on type 'LoadState'</td><td>Not every member has it: check the discriminant first</td></tr>
+    <tr><td><code>TS2322</code> Type '…' is not assignable to type 'never'</td><td>An unhandled member; the message shows which</td></tr>
+    <tr><td><code>TS2353</code> Object literal may only specify known properties</td><td>That field belongs to a different member</td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0006-discriminated-unions.html">Lesson 6</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions">Handbook → Discriminated unions</a>.</p>
+</main>
+</body>
+</html>

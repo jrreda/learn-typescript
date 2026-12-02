@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeScript Glossary</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<style>
+  dl { max-width: var(--measure); }
+  dt { font-weight: 600; margin-top: 1.1rem; }
+  dd { margin: 0.2rem 0 0; }
+  .avoid { font-size: 0.85rem; color: var(--ink-soft); font-style: italic; }
+  .tag { font-family: var(--mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.05rem 0.35rem; border-radius: 3px; background: var(--surface-2); color: var(--ink-soft); vertical-align: middle; margin-left: 0.3rem; }
+</style>
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="mental-model.html">Cheat sheet</a></nav>
+  <p class="kicker">Reference</p>
+  <h1>Glossary</h1>
+  <p class="subtitle">The canonical words for this course. Lessons use these terms and no others.</p>
+  <p>Terms tagged have been introduced but not yet used confidently. They lose the tag once you've shown you can use them.</p>
+
+  <h2>The big picture</h2>
+  <dl>
+    <dt>Type checker</dt>
+    <dd>The part of TypeScript that reads your code before it runs and reports places where values are used in ways their types don't allow.</dd>
+    <dd class="avoid">Avoid: "the compiler" when you mean checking specifically; "linter".</dd>
+
+    <dt>Erasure</dt>
+    <dd>The removal of all type syntax when TypeScript is turned into JavaScript, which is why types never change runtime behaviour.</dd>
+    <dd class="avoid">Avoid: "compiling away", "stripping" (fine casually, but say erasure).</dd>
+
+    <dt>Emit</dt>
+    <dd>The JavaScript output produced from your TypeScript after erasure.</dd>
+    <dd class="avoid">Avoid: "build output", "transpiled code".</dd>
+
+    <dt>Compile time vs runtime</dt>
+    <dd>Compile time is when the type checker runs (in your editor or <code>tsc</code>); runtime is when the emitted JavaScript executes in the browser. Types exist only at compile time.</dd>
+
+    <dt>Non-exception failure</dt>
+    <dd>A bug JavaScript doesn't throw on: a typo, an uncalled function, a missing property. It quietly yields <code>undefined</code> or garbage. Catching these is the type checker's main job.</dd>
+  </dl>
+
+  <h2>Reading types</h2>
+  <dl>
+    <dt>Inference</dt>
+    <dd>TypeScript working out a type from a value or context, so you don't have to write a type annotation.</dd>
+    <dd class="avoid">Avoid: "guessing", "auto-typing".</dd>
+
+    <dt>Type annotation</dt>
+    <dd>A type you write explicitly, such as <code>: string</code> after a name. It is erased at emit.</dd>
+    <dd class="avoid">Avoid: "type declaration" (that's <code>type X = …</code>).</dd>
+
+    <dt>Literal type</dt>
+    <dd>A type with exactly one value, like <code>"dark"</code> or <code>3</code>. It's what a <code>const</code> holding a primitive gets.</dd>
+
+    <dt>Widening</dt>
+    <dd>Inference choosing the general type (<code>string</code>) over the literal type (<code>"dark"</code>) because the value can change, as with <code>let</code>, array elements, and object properties.</dd>
+
+    <dt>Contextual typing</dt>
+    <dd>Inference of a callback's parameter types from the place it's passed to, such as <code>map</code> or <code>onClick</code>.</dd>
+  </dl>
+
+  <h2>Unions and narrowing</h2>
+  <dl>
+    <dt>Union type</dt>
+    <dd>A type meaning "one of these", written with <code>|</code>, like <code>string | number</code> or <code>User | undefined</code>. Only operations valid for every member are allowed.</dd>
+    <dd class="avoid">Avoid: "either type", "or-type".</dd>
+
+    <dt>Narrowing</dt>
+    <dd>TypeScript working out a more specific type at a given point in the code by following your checks and returns.</dd>
+    <dd class="avoid">Avoid: "type casting", "refining" (the handbook says narrowing).</dd>
+
+    <dt>Type guard</dt>
+    <dd>A runtime check that TypeScript understands as narrowing, like <code>typeof x === "string"</code>, <code>if (x)</code> or <code>x !== undefined</code>.</dd>
+
+    <dt>Optional property</dt>
+    <dd>A property marked <code>?</code> (<code>title?: string</code>) that may be absent, so reading it gives <code>string | undefined</code>.</dd>
+
+    <dt>Non-null assertion (<code>!</code>)</dt>
+    <dd>A postfix <code>!</code> that tells the type checker a value isn't <code>null</code> or <code>undefined</code>. It's erased like <code>as</code>, and it checks nothing at runtime.</dd>
+  </dl>
+
+  <h2>React</h2>
+  <dl>
+    <dt>Props type</dt>
+    <dd>The object type annotating a component's first parameter. Every JSX use of the component is checked against it.</dd>
+
+    <dt><code>ReactNode</code></dt>
+    <dd>React's type for anything renderable as children: elements, strings, numbers, arrays, <code>null</code>.</dd>
+
+    <dt>Type argument</dt>
+    <dd>A type passed in angle brackets to fill a blank in a library's type, as in <code>useState&lt;User | null&gt;(null)</code>.</dd>
+    <dd class="avoid">Avoid: "generic" as a noun for this; the generic is the template, the type argument fills it.</dd>
+
+    <dt><code>never</code></dt>
+    <dd>The empty type: what's left when narrowing has removed every possibility. Seeing it in an error usually means an earlier type was too narrow.</dd>
+  </dl>
+
+  <h2>Generics</h2>
+  <dl>
+    <dt>Type parameter <span class="tag">new</span></dt>
+    <dd>A named blank for a type, declared in angle brackets, like the <code>T</code> in <code>function first&lt;T&gt;(items: T[])</code>.</dd>
+
+    <dt>Generic <span class="tag">new</span></dt>
+    <dd>A function or type that declares at least one type parameter.</dd>
+
+    <dt>Constraint <span class="tag">new</span></dt>
+    <dd>A minimum requirement on a type parameter, written with <code>extends</code>, as in <code>&lt;T extends { id: number }&gt;</code>.</dd>
+    <dd class="avoid">Avoid: "inheritance", "subclass".</dd>
+  </dl>
+
+  <h2>Modelling state</h2>
+  <dl>
+    <dt>Discriminated union <span class="tag">new</span></dt>
+    <dd>A union type whose members share one property with a different literal type in each.</dd>
+    <dd class="avoid">Avoid: "tagged union" (same thing; this course says discriminated union).</dd>
+
+    <dt>Discriminant <span class="tag">new</span></dt>
+    <dd>The shared property that tells the members of a discriminated union apart, such as <code>status</code>.</dd>
+
+    <dt>Exhaustiveness check <span class="tag">new</span></dt>
+    <dd>Assigning the leftover value to <code>never</code>, so that an unhandled member of a union becomes a type error.</dd>
+
+  </dl>
+
+  <h2>Types from types</h2>
+  <dl>
+    <dt><code>keyof</code> <span class="tag">new</span></dt>
+    <dd>The union of an object type's property names, as literal types.</dd>
+
+    <dt>Indexed access type <span class="tag">new</span></dt>
+    <dd>The type of a property or element, written <code>User["email"]</code> or <code>List[number]</code>.</dd>
+
+    <dt>Intersection type <span class="tag">new</span></dt>
+    <dd>A type with everything from both sides, written with <code>&amp;</code>.</dd>
+
+    <dt>Utility type <span class="tag">new</span></dt>
+    <dd>A built-in generic that derives one type from another, such as <code>Partial&lt;User&gt;</code>.</dd>
+
+    <dt><code>as const</code> <span class="tag">new</span></dt>
+    <dd>Syntax that keeps the exact literal types of a value and makes it read-only. Unlike a type assertion to a named type, it claims nothing that might be false.</dd>
+
+    <dt>Tuple <span class="tag">new</span></dt>
+    <dd>A fixed-length array type with a type for each position, like <code>[boolean, () =&gt; void]</code>.</dd>
+
+  </dl>
+
+  <h2>Safety and libraries</h2>
+  <dl>
+    <dt><code>unknown</code> <span class="tag">new</span></dt>
+    <dd>The type of any value that must be narrowed before you use it.</dd>
+
+    <dt>Type predicate <span class="tag">new</span></dt>
+    <dd>A return type like <code>value is User</code>, which turns a function into a type guard. TypeScript trusts it without verifying the checks.</dd>
+
+    <dt><code>satisfies</code> <span class="tag">new</span></dt>
+    <dd>An operator that checks a value against a type while keeping its inferred type.</dd>
+
+    <dt>Overload <span class="tag">new</span></dt>
+    <dd>One of several signatures declared for the same function. The first one that fits a call is used.</dd>
+
+    <dt>Declaration file <span class="tag">new</span></dt>
+    <dd>A <code>.d.ts</code> file, holding only type information.</dd>
+
+  </dl>
+
+  <h2>Errors</h2>
+  <dl>
+    <dt>Type error</dt>
+    <dd>A report from the type checker, formatted <code>file(line,col): error TSxxxx: message</code>. It is not a crash.</dd>
+    <dd class="avoid">Avoid: "squiggle" in writing (fine when talking about the editor), "compile error".</dd>
+
+    <dt>Error code</dt>
+    <dd>The stable <code>TSxxxx</code> number on every type error; the searchable part.</dd>
+  </dl>
+
+  <h2>Escape hatches</h2>
+  <dl>
+    <dt><code>any</code></dt>
+    <dd>A type that switches the type checker off for a value. It is erased like every type, so it fixes nothing at runtime.</dd>
+
+    <dt>Type assertion (<code>as</code>)</dt>
+    <dd>Syntax that tells the type checker "treat this value as type X". It is erased, and it changes nothing at runtime.</dd>
+    <dd class="avoid">Avoid: "cast" (in other languages a cast converts the value; here nothing is converted).</dd>
+  </dl>
+</main>
+</body>
+</html>

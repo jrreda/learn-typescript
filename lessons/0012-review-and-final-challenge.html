@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review and Challenge</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0011-reading-declaration-files.html">← Lesson 11</a>
+    <span>Lesson 12</span>
+    <a href="../reference/type-review.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 12 · Review and finish · ~30 min, or two sittings</p>
+  <h1>Review types like a teammate would</h1>
+  <p class="subtitle">One last tool, two pull requests, and a component that uses the whole course.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll review types with a checklist, replace assertions with <code>satisfies</code>, and fix a full component on your own.
+  </div>
+
+  <h2>1. A checklist for reviewing types</h2>
+  <p>You now know enough to review the types in someone's pull request. Types that compile can still be weak. Look for these:</p>
+  <table>
+    <tr><th>You see</th><th>Ask</th><th>Suggest</th><th>From</th></tr>
+    <tr><td><code>any</code></td><td>What is it really?<span class="cite"><a href="#ref1">1</a></span></td><td>The real type, <code>unknown</code>, or a type parameter</td><td><a href="0005-reading-generics.html">Lesson 5</a></td></tr>
+    <tr><td><code>value as X</code></td><td>What proves it? Nothing checks it at runtime.<span class="cite"><a href="#ref2">2</a></span></td><td>Narrowing, a type guard, or <code>satisfies</code></td><td><a href="0010-data-from-outside.html">Lesson 10</a></td></tr>
+    <tr><td><code>value!</code></td><td>Can it really never be missing?</td><td>An early return, <code>?.</code> or <code>??</code></td><td><a href="0003-unions-and-narrowing.html">Lesson 3</a></td></tr>
+    <tr><td>Many optional fields</td><td>Can they contradict each other?</td><td>A discriminated union</td><td><a href="0006-discriminated-unions.html">Lesson 6</a></td></tr>
+    <tr><td>The same fields typed twice</td><td>Will they drift apart?</td><td><code>Pick</code>, <code>Omit</code>, <code>ComponentProps</code></td><td><a href="0007-derived-types.html">Lesson 7</a></td></tr>
+    <tr><td><code>string</code> for a fixed set of values</td><td>Is <code>"banana"</code> OK?</td><td>A literal union</td><td><a href="0004-typing-react-components.html">Lesson 4</a></td></tr>
+    <tr><td>Annotations everywhere</td><td>Would hover show the same?</td><td>Let inference do it</td><td><a href="0002-reading-what-typescript-thinks.html">Lesson 2</a></td></tr>
+  </table>
+
+  <h2>2. One new tool: <code>satisfies</code></h2>
+  <p><code>satisfies</code> checks a value against a type <em>without changing</em> the type TypeScript inferred for it.<span class="cite"><a href="#ref3">3</a></span> It's often what people wanted when they wrote <code>as</code>.</p>
+  <table>
+    <tr><th>Write</th><th>Checked?</th><th>Type you keep</th></tr>
+    <tr><td><code>const t: Theme = { … }</code></td><td>Yes</td><td><code>Theme</code></td></tr>
+    <tr><td><code>const t = { … } satisfies Theme</code></td><td>Yes</td><td>The exact inferred type</td></tr>
+    <tr><td><code>const t = { … } as Theme</code></td><td>Barely: missing fields are allowed</td><td><code>Theme</code>, true or not</td></tr>
+  </table>
+
+  <div class="practice type-predict" data-target="paths">
+    <p class="label">Predict</p>
+<pre><code>const routes = { home: "/", about: "/about" } satisfies Record&lt;string, string&gt;;
+
+const paths = routes;</code></pre>
+    <div class="why">The check passed, and the exact property names survived. An annotation would have given <code>Record&lt;string, string&gt;</code>.</div>
+  </div>
+
+  <h2>3. Review two pull requests</h2>
+  <p>Both compile today, and both have a bug. Improve the types and TypeScript will show it to you. <code>any</code>, <code>as</code> and <code>!</code> don't count.</p>
+
+  <div class="practice ts-editor" data-require="type Theme = \{ primary: string; danger: string \};[\s\S]*(satisfies Theme|theme\s*:\s*Theme)[\s\S]*theme\.danger\.toUpperCase" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: no assertion, zero errors, still logging theme.danger.">
+    <p class="label">PR 1 · the hopeful assertion</p>
+    <p class="prompt">This crashes at runtime. Replace the assertion with something that's checked, then fix what it finds.</p>
+<textarea class="code">
+type Theme = { primary: string; danger: string };
+
+const theme = { primary: "#2f5fa7" } as Theme;
+
+console.log(theme.danger.toUpperCase());
+</textarea>
+    <div class="hint"><code>satisfies Theme</code> or <code>const theme: Theme = …</code>. Then add the missing <code>danger</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-tsx data-require="function List&lt;\s*\w+[\s\S]*&lt;List items=\{users\}" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: a generic List, zero errors, and names that render.">
+    <p class="label">PR 2 · a generic component</p>
+    <p class="prompt">Every row of this list renders empty, and TypeScript doesn't notice. Make <code>ListProps</code> and <code>List</code> generic, then fix the bug.</p>
+<textarea class="code">
+import type { ReactNode } from "react";
+
+type ListProps = {
+  items: any[];
+  render: (item: any) =&gt; ReactNode;
+};
+
+function List({ items, render }: ListProps) {
+  return &lt;ul&gt;{items.map((item, i) =&gt; &lt;li key={i}&gt;{render(item)}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+const users = [{ name: "Ada" }, { name: "Grace" }];
+export const page = &lt;List items={users} render={user =&gt; user.fullName} /&gt;;
+</textarea>
+    <div class="hint"><code>type ListProps&lt;T&gt; = { items: T[]; render: (item: T) =&gt; ReactNode };</code> and <code>function List&lt;T&gt;({ items, render }: ListProps&lt;T&gt;)</code>. Then <code>user.name</code>.</div>
+  </div>
+
+  <h2>4. The final challenge</h2>
+  <p>A small but real component with mistakes from lessons 3, 4, 6, 8 and 9. Fix errors one at a time and recheck, as you would at work. Don't change <code>Task</code>, <code>State</code> or <code>Action</code>.</p>
+
+  <div class="practice ts-editor" data-tsx data-require="type Task = \{ id: number; title: string; done: boolean \};\s*type State =\s*\| \{ status: &quot;loading&quot; \}\s*\| \{ status: &quot;error&quot;; message: string \}\s*\| \{ status: &quot;ready&quot;; tasks: Task\[\] \};\s*type Action =\s*\| \{ type: &quot;loaded&quot;; tasks: Task\[\] \}\s*\| \{ type: &quot;failed&quot;; message: string \}\s*\| \{ type: &quot;toggled&quot;; id: number \};[\s\S]*&lt;input type=&quot;checkbox&quot;[\s\S]*headingRef[\s\S]*focus\(\)[\s\S]*&lt;TaskRow" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, with Task, State and Action unchanged.">
+    <p class="label">Final challenge · TaskList</p>
+    <p class="prompt">Read each error, name its lesson, then fix it. When the count reaches zero, you've finished the course.</p>
+<textarea class="code">
+import { useEffect, useReducer, useRef } from "react";
+
+type Task = { id: number; title: string; done: boolean };
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; tasks: Task[] };
+type Action =
+  | { type: "loaded"; tasks: Task[] }
+  | { type: "failed"; message: string }
+  | { type: "toggled"; id: number };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "loaded":
+      return { status: "ready", tasks: action.tasks };
+    case "failed":
+      return { status: "error" };
+    case "toggled":
+      return {
+        status: "ready",
+        tasks: state.tasks.map(t =&gt; t.id === action.id ? { ...t, done: !t.done } : t),
+      };
+  }
+}
+
+function TaskRow({ task, onToggle }) {
+  return (
+    &lt;li&gt;
+      &lt;input type="checkbox" checked={task.done} onChange={onToggle(task.id)} /&gt;
+      {task.title}
+    &lt;/li&gt;
+  );
+}
+
+export function TaskList() {
+  const [state, dispatch] = useReducer(reducer, { status: "loading" });
+  const headingRef = useRef&lt;HTMLHeadingElement&gt;(null);
+
+  useEffect(() =&gt; {
+    headingRef.current.focus();
+  }, []);
+
+  if (state.status === "error") return &lt;p&gt;{state.message}&lt;/p&gt;;
+
+  return (
+    &lt;section&gt;
+      &lt;h2 ref={headingRef} tabIndex={-1}&gt;Tasks&lt;/h2&gt;
+      &lt;ul&gt;
+        {state.tasks.map(task =&gt; (
+          &lt;TaskRow key={task.id} task={task} onToggle={id =&gt; dispatch({ type: "toggle", id })} /&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}
+</textarea>
+    <div class="hint">In order: <code>message: action.message</code>. In <code>toggled</code>, return <code>state</code> early unless it's ready. Type the row: <code>{ task: Task; onToggle: (id: number) =&gt; void }</code>. Then <code>onChange={() =&gt; onToggle(task.id)}</code>. <code>headingRef.current?.focus()</code>. Handle <code>"loading"</code> before the list. And the action is <code>"toggled"</code>.</div>
+  </div>
+
+  <h2>5. Final quiz</h2>
+  <p>Eight questions from the whole course, from memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 1</p>
+    <p class="prompt">What changes at runtime when you add <code>as User</code>?</p>
+    <div class="options">
+      <button class="option">The value gains any missing fields</button>
+      <button class="option">Nothing, because assertions are erased completely</button>
+      <button class="option">The value is checked against User</button>
+      <button class="option">An error is thrown on mismatch</button>
+    </div>
+    <div class="why">Lesson 1. Types vanish, so nothing is checked or converted.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 2</p>
+    <p class="prompt">Which one gets the literal type <code>"dark"</code>?</p>
+    <div class="options">
+      <button class="option"><code>let mode = "dark"</code></button>
+      <button class="option"><code>const o = { mode: "dark" }</code></button>
+      <button class="option"><code>const list = ["dark"]</code></button>
+      <button class="option"><code>const mode = "dark"</code></button>
+    </div>
+    <div class="why">Lesson 2. Everything else there can be reassigned, so it widens.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 3</p>
+    <p class="prompt"><code>user</code> is <code>User | undefined</code>. Which makes <code>user.name</code> safe afterwards?</p>
+    <div class="options">
+      <button class="option"><code>if (!user) return null;</code></button>
+      <button class="option"><code>console.log(user);</code></button>
+      <button class="option"><code>const u = user as User;</code></button>
+      <button class="option"><code>user!;</code></button>
+    </div>
+    <div class="why">Lesson 3. An early return narrows the rest of the function.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 4</p>
+    <p class="prompt">How do you find an event's type for a separate handler?</p>
+    <div class="options">
+      <button class="option">Declare it as the Event type</button>
+      <button class="option">Copy it from another project's code</button>
+      <button class="option">Hover it in an inline handler</button>
+      <button class="option">Leave it out and use any</button>
+    </div>
+    <div class="why">Lesson 4. Contextual typing already knows.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 5</p>
+    <p class="prompt"><code>function last&lt;T&gt;(items: T[]): T</code>. What's the type of <code>last([true, false])</code>?</p>
+    <div class="options">
+      <button class="option"><code>T</code></button>
+      <button class="option"><code>boolean</code></button>
+      <button class="option"><code>boolean[]</code></button>
+      <button class="option"><code>true</code></button>
+    </div>
+    <div class="why">Lesson 5. Substitute <code>boolean</code> for <code>T</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 6</p>
+    <p class="prompt">Why does <code>const missing: never = state</code> help in a <code>default</code> case?</p>
+    <div class="options">
+      <button class="option">It errors when a case is unhandled</button>
+      <button class="option">It prevents the default from ever running</button>
+      <button class="option">It narrows the state back to any</button>
+      <button class="option">It documents the switch without checking anything</button>
+    </div>
+    <div class="why">Lesson 6. Only <code>never</code> is assignable to <code>never</code>.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Question 7</p>
+    <p class="prompt">Which type is everything a native button accepts?</p>
+    <div class="options">
+      <button class="option"><code>keyof HTMLButtonElement</code></button>
+      <button class="option"><code>Partial&lt;Button&gt;</code></button>
+      <button class="option"><code>Record&lt;string, Button&gt;</code></button>
+      <button class="option"><code>ComponentProps&lt;"button"&gt;</code></button>
+    </div>
+    <div class="why">Lesson 7.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 8</p>
+    <p class="prompt">What should you annotate freshly parsed JSON as?</p>
+    <div class="options">
+      <button class="option"><code>any</code></button>
+      <button class="option"><code>object</code></button>
+      <button class="option"><code>unknown</code></button>
+      <button class="option"><code>never</code></button>
+    </div>
+    <div class="why">Lesson 10. Then narrow it or use a type guard.</div>
+  </div>
+
+  <h2>6. Where to go from here</h2>
+  <ul>
+    <li><strong>Use it on real code.</strong> Finishing exercises isn't the same as being fluent at work. This week, fix one real error, remove one <code>any</code>, and review the types in one pull request.</li>
+    <li><strong>Space it out.</strong> Redo the predictions in lessons 2, 3 and 5 in a week, and the final challenge in a month.</li>
+    <li><strong>Ask people.</strong> The <a href="https://discord.gg/typescript">TypeScript Discord</a> and the <a href="https://stackoverflow.com/questions/tagged/typescript">TypeScript tag on Stack Overflow</a> are both listed on the <a href="https://www.typescriptlang.org/community">official community page</a>.</li>
+    <li><strong>More drills.</strong> <a href="https://www.totaltypescript.com/tutorials/beginners-typescript">Total TypeScript's free beginner tutorial</a> has 18 more.</li>
+  </ul>
+
+  <div class="ask">
+    <strong>Finished?</strong> Tell me your final quiz score and which error in the challenge took longest. Then bring me real code. That's how we'll know the mission is done.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html">TypeScript Handbook: <em>Do's and Don'ts</em></a>. It's written for library authors, but it makes a good review guide.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/type-review.html">type review checklist</a> and the <a href="../reference/error-index.html">error index</a>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html#any">Do's and Don'ts → any</a>.</li>
+      <li id="ref2">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions">Everyday Types → Type Assertions</a>.</li>
+      <li id="ref3">TypeScript 4.9 release notes, <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator">The satisfies Operator</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

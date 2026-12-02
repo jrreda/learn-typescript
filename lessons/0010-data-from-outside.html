@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data From Outside</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav">
+    <a href="../index.html">TypeScript course</a>
+    <a href="0009-reading-long-errors.html">← Lesson 9</a>
+    <span>Lesson 10</span>
+    <a href="0011-reading-declaration-files.html">Lesson 11 →</a>
+    <a href="../reference/outside-data.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+  </nav>
+
+  <p class="kicker">Lesson 10 · Safety · ~15 min</p>
+  <h1>Data from outside is <em>unknown</em></h1>
+  <p class="subtitle">The one place TypeScript can't protect you, and the small habit that fixes it.</p>
+
+  <div class="win"><b>Your win today</b>
+    You'll handle API data, caught errors and parsed JSON without <code>any</code> or <code>as</code>.
+  </div>
+
+  <h2>0. Warm-up, mixed</h2>
+  <p>One each from lessons 9, 1 and 5.</p>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Warm-up 1</p>
+    <p class="prompt">An error ends with <code>The types of 'user.zip' are incompatible…</code> and <code>Type 'number' is not assignable to type 'string'</code>. What's wrong?</p>
+    <div class="options">
+      <button class="option">zip is a number, needs string</button>
+      <button class="option">user is missing its zip property</button>
+      <button class="option">zip is a string, needs number</button>
+      <button class="option">user should have been an array</button>
+    </div>
+    <div class="why">Last line: what you gave, then what's required. The path says where.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="3">
+    <p class="label">Warm-up 2</p>
+    <p class="prompt">At runtime, what does <code>data as User</code> check?</p>
+    <div class="options">
+      <button class="option">That every User field is present</button>
+      <button class="option">Only that data isn't null somehow</button>
+      <button class="option">That data was created by User</button>
+      <button class="option">Nothing; the assertion is erased completely</button>
+    </div>
+    <div class="why">Lesson 1: types are erased. That's the whole problem today's lesson solves.</div>
+  </div>
+
+  <div class="practice type-predict" data-target="saved">
+    <p class="label">Warm-up 3 · predict</p>
+<pre><code>declare function load&lt;T&gt;(key: string): T | null;
+
+const saved = load&lt;string[]&gt;("tags");</code></pre>
+    <div class="why">Put <code>string[]</code> in for <code>T</code>.</div>
+  </div>
+
+  <h2>1. Types stop at the border</h2>
+  <p>TypeScript checks code it can see. It can't see what an API will send, what's in <code>localStorage</code>, or what a user pasted. <code>JSON.parse</code> and <code>response.json()</code> both return <code>any</code>, so this compiles whatever arrives:</p>
+<pre><code>const user: User = await response.json();   // no check, just hope</code></pre>
+
+  <div class="practice type-predict" data-target="body">
+    <p class="label">Predict 1 · see it for yourself</p>
+<pre><code>async function loadUser() {
+  const response = await fetch("/api/user");
+  const body = await response.json();
+}</code></pre>
+    <div class="why">That <code>any</code> silently turns off checking for everything you do with <code>body</code>.</div>
+  </div>
+
+  <h2>2. <code>unknown</code>: any value, with the checker left on</h2>
+  <p><code>unknown</code> also accepts any value, but TypeScript won't let you <em>do</em> anything with it until you've narrowed it.<span class="cite"><a href="#ref1">1</a></span> Annotate incoming data as <code>unknown</code>, and you can't forget to check it.</p>
+
+  <div class="practice type-predict" data-target="text">
+    <p class="label">Predict 2</p>
+<pre><code>function shout(value: unknown) {
+  if (typeof value !== "string") return "";
+  const text = value;
+  return text.toUpperCase();
+}</code></pre>
+    <div class="why">The same narrowing as always. After the early return, only <code>string</code> fits.</div>
+  </div>
+  <p>You already have one <code>unknown</code> in your codebase: under <code>strict</code>, the variable in <code>catch (error)</code>. JavaScript can throw anything, so the docs suggest checking <code>instanceof Error</code> first.<span class="cite"><a href="#ref2">2</a></span></p>
+
+  <div class="practice ts-editor" data-require="error instanceof Error" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by checking what was thrown.">
+    <p class="label">Exercise 1 · TS18046 in a catch</p>
+    <p class="prompt">Return the error's message if it's really an <code>Error</code>, and some text otherwise.</p>
+<textarea class="code">
+function parse(text: string): string {
+  try {
+    JSON.parse(text);
+    return "ok";
+  } catch (error) {
+    return error.message;
+  }
+}
+</textarea>
+    <div class="hint"><code>return error instanceof Error ? error.message : String(error);</code></div>
+  </div>
+
+  <h2>3. Your own type guard</h2>
+  <p>For objects, put the checks in a function whose return type is a <strong>type predicate</strong>, <code>value is User</code>. When it returns true, TypeScript narrows the argument for the caller.<span class="cite"><a href="#ref3">3</a></span></p>
+<pre><code>type User = { id: number; name: string };
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp; value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string"
+  );
+}</code></pre>
+  <span class="sidenote">TypeScript trusts a predicate and doesn't verify that your checks prove it. <code>return true</code> would compile. Keep guards small, in one place, and tested. Your codebase may use a validation library for this instead.</span>
+
+  <div class="practice type-predict" data-target="person">
+    <p class="label">Predict 3</p>
+<pre><code>type User = { id: number; name: string };
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp; value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string"
+  );
+}
+
+function greet(input: unknown) {
+  if (!isUser(input)) return "Hello, stranger";
+  const person = input;
+  return person.name;
+}</code></pre>
+    <div class="why">The predicate narrowed <code>unknown</code> all the way to <code>User</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-require="\):\s*value is User\s*\{[\s\S]*typeof value\.name" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, by changing isUser&#x27;s return type.">
+    <p class="label">Exercise 2 · a guard that doesn't guard</p>
+    <p class="prompt"><code>isUser</code> checks everything, but the caller still sees <code>unknown</code>. One small change fixes it.</p>
+<textarea class="code">
+type User = { id: number; name: string };
+
+function isUser(value: unknown): boolean {
+  return (
+    typeof value === "object" &amp;&amp; value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string"
+  );
+}
+
+function greet(value: unknown): string {
+  if (isUser(value)) return "Hi " + value.name;
+  return "Who are you?";
+}
+</textarea>
+    <div class="hint">A plain <code>boolean</code> says nothing about <em>which</em> type. Return <code>value is User</code>.</div>
+  </div>
+
+  <div class="practice ts-editor" data-require="data: unknown[\s\S]*isUser\(data\)" data-mode="fix" data-forbid="any|as" data-forbid-pattern="[\w)\]]!(?!=)" data-forbid-label="the ! assertion" data-goal="Goal: zero errors, with data still unknown and a check before returning.">
+    <p class="label">Exercise 3 · stretch: guard the border</p>
+    <p class="prompt">Make <code>parseUser</code> safe. If the data isn't a <code>User</code>, throw.</p>
+<textarea class="code">
+type User = { id: number; name: string };
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &amp;&amp; value !== null &amp;&amp;
+    "id" in value &amp;&amp; typeof value.id === "number" &amp;&amp;
+    "name" in value &amp;&amp; typeof value.name === "string"
+  );
+}
+
+function parseUser(json: string): User {
+  const data: unknown = JSON.parse(json);
+  return data;
+}
+</textarea>
+    <div class="hint"><code>if (!isUser(data)) throw new Error("Not a user");</code></div>
+  </div>
+
+  <h2>4. Check yourself</h2>
+  <p>From memory. <span class="score" data-quiz-score></span></p>
+
+  <div class="practice quiz" data-correct="1">
+    <p class="label">Question 1</p>
+    <p class="prompt">What's the key difference between <code>unknown</code> and <code>any</code>?</p>
+    <div class="options">
+      <button class="option">unknown is erased but any isn't</button>
+      <button class="option">unknown must be narrowed before use</button>
+      <button class="option">any is safer inside catch blocks</button>
+      <button class="option">They are two names for one</button>
+    </div>
+    <div class="why">Both accept anything. Only <code>unknown</code> makes you check.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="2">
+    <p class="label">Question 2</p>
+    <p class="prompt">What does <code>value is User</code> add over <code>boolean</code>?</p>
+    <div class="options">
+      <button class="option">It validates the object at runtime automatically</button>
+      <button class="option">It makes the function run much faster</button>
+      <button class="option">It tells callers what a true means</button>
+      <button class="option">It converts the value into a User</button>
+    </div>
+    <div class="why">It's information for the type checker. The checks themselves are still yours to write.</div>
+  </div>
+
+  <div class="practice quiz" data-correct="0">
+    <p class="label">Question 3</p>
+    <p class="prompt">Why does <code>const user: User = JSON.parse(text)</code> compile?</p>
+    <div class="options">
+      <button class="option">JSON.parse returns any, which can fit anything</button>
+      <button class="option">TypeScript validates the JSON while it compiles</button>
+      <button class="option">User is checked when the code runs</button>
+      <button class="option">JSON.parse returns unknown, which can fit anything</button>
+    </div>
+    <div class="why"><code>any</code> is assignable to nearly everything, so nothing is checked.</div>
+  </div>
+
+  <div class="ask">
+    <strong>Your turn, with real code.</strong> Search your work code for <code>.json()</code> or <code>JSON.parse</code>. What happens if the response has a different shape? Paste one, and we'll decide whether it needs a guard.
+  </div>
+
+  <div class="source">
+    <p class="label">Primary source · read next (~10 min)</p>
+    <p><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates">TypeScript Handbook: <em>Narrowing → Using type predicates</em></a>, then <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#unknown">unknown</a>.</p>
+  </div>
+
+  <p class="next"><strong>Keep handy:</strong> the <a href="../reference/outside-data.html">outside data cheat sheet</a>. <strong>Next lesson:</strong> <a href="0011-reading-declaration-files.html">reading a library's <code>.d.ts</code> file</a>.</p>
+
+  <footer class="refs">
+    <ol>
+      <li id="ref1">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/functions.html#unknown">More on Functions → unknown</a>.</li>
+      <li id="ref2">TypeScript docs, <a href="https://www.typescriptlang.org/tsconfig/useUnknownInCatchVariables.html">useUnknownInCatchVariables</a>.</li>
+      <li id="ref3">TypeScript Handbook, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates">Narrowing → Using type predicates</a>.</li>
+    </ol>
+  </footer>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/ts-check.js"></script>
+<script src="../assets/type-predict.js"></script>
+</body>
+</html>

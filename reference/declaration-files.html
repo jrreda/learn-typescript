@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Declaration Files</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <nav class="course-nav"><a href="../index.html">TypeScript course</a><span>Reference</span><a href="glossary.html">Glossary</a></nav>
+  <p class="kicker">Cheat sheet</p>
+  <h1>Reading a <code>.d.ts</code> file</h1>
+  <p class="subtitle">Name, parameters you pass, return type. Skip the rest.</p>
+  <table>
+    <tr><th>You see</th><th>It means</th></tr>
+    <tr><td><code>declare function f(…): T;</code></td><td>Exists in JavaScript; here's its type</td></tr>
+    <tr><td><code>x?: T</code></td><td>Optional</td></tr>
+    <tr><td><code>...args: Args</code></td><td>Any number of arguments</td></tr>
+    <tr><td><code>&lt;T extends X&gt;</code></td><td>T must meet a requirement</td></tr>
+    <tr><td><code>&lt;T = X&gt;</code></td><td>T has a default</td></tr>
+    <tr><td>Repeated function name</td><td>Overloads; the first that fits is used</td></tr>
+    <tr><td><code>T | undefined</code>, <code>T | null</code></td><td>Narrow before use</td></tr>
+    <tr><td><code>(…) =&gt; void</code></td><td>A callback you pass</td></tr>
+  </table>
+
+  <h2>Where types come from</h2>
+  <table>
+    <tr><th>Package</th><th>Types</th></tr>
+    <tr><td>Ships its own</td><td>Bundled in the package</td></tr>
+    <tr><td>Doesn't</td><td><code>@types/name</code>, if it exists</td></tr>
+    <tr><td>Neither</td><td>Write a <code>declare function …</code> yourself</td></tr>
+  </table>
+
+  <p class="next">From <a href="../lessons/0011-reading-declaration-files.html">Lesson 11</a>. Source: <a href="https://www.typescriptlang.org/docs/handbook/2/type-declarations.html">Handbook → Type Declarations</a>.</p>
+</main>
+</body>
+</html>
